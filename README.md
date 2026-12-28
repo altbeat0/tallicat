@@ -1,7 +1,7 @@
 # TalliCat
 
 Attendance tracker for college, built to live on a phone's Home Screen and work offline.
-https://altbeat0.github.io/tallykitten/
+https://altbeat0.github.io/tallicat/
 
 No build step and no dependencies. GitHub Pages serves the files as they are.
 
