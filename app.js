@@ -1,4 +1,4 @@
-/* TallyKitten screens. The maths lives in logic.js. */
+/* TalliCat screens. The maths lives in logic.js. */
 (function () {
   'use strict';
   const L = window.TK, M = window.Motion, Cat = window.Cat, talk = (k, fill) => window.CatTalk.draw(window.CatTalk.LINES[k], fill), STORE = 'tallykitten:v2', PLAN = 'tallykitten:plan';
@@ -89,11 +89,11 @@
   }
   function drawInstall() {
     const steps = inApp ? [`Tap the <b>\u22EF</b> menu at the top of this screen`, `Choose <b>Open in ${iOS ? 'Safari' : 'Chrome'}</b> or <b>Open in browser</b>`, 'Then add it to your Home Screen from there']
-      : iOS ? [`Tap <b>Share</b> ${shareIcon}. If you can\u2019t see it, tap <b>\u22EF</b> first`, 'Choose <b>Add to Home Screen</b>', 'Open TallyKitten from your Home Screen']
-        : ['Open your browser\u2019s menu <b>\u22EE</b>', 'Choose <b>Install app</b> or <b>Add to Home screen</b>', 'Open TallyKitten from there'];
+      : iOS ? [`Tap <b>Share</b> ${shareIcon}. If you can\u2019t see it, tap <b>\u22EF</b> first`, 'Choose <b>Add to Home Screen</b>', 'Open TalliCat from your Home Screen']
+        : ['Open your browser\u2019s menu <b>\u22EE</b>', 'Choose <b>Install app</b> or <b>Add to Home screen</b>', 'Open TalliCat from there'];
     const has = S.subjects.length && iOS && !inApp;
     $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div>
-      <div class="row"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:15px"><div class="grow"><h2>Put TallyKitten on your Home Screen</h2><p class="soft">It opens like an app, works offline and keeps your attendance safer.</p></div></div>
+      <div class="row"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:15px"><div class="grow"><h2>Put TalliCat on your Home Screen</h2><p class="soft">It opens like an app, works offline and keeps your attendance safer.</p></div></div>
       ${installEvent ? '<button class="btn main" data-act="install">Install</button>' : `<ol class="steps">${steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>`}
       ${has ? '<div class="note row"><span class="grow">You already have attendance here. Back it up first, then restore it in the new app.</span><button class="btn pill" data-act="backup">Back up</button></div>' : iOS && !inApp ? '<p class="soft">Do this before you enter anything. What you type here may not carry over.</p>' : ''}
       <div class="btns"><button class="btn" data-act="noInstall">Don\u2019t show me this again</button><button class="btn ${installEvent ? '' : 'main'}" data-act="closeSheet">Not now</button></div>`;
@@ -420,7 +420,7 @@
 
   /* ---------- backup ---------- */
   async function backup() {
-    const name = 'TallyKitten backup ' + today + '.json';
+    const name = 'TalliCat backup ' + today + '.json';
     const file = new File([JSON.stringify({ ...S, backup: today })], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] }) && (iOS || /Android/.test(navigator.userAgent))) {
       try { await navigator.share({ files: [file] }); return backedUp(); } catch (e) { if (e.name === 'AbortError') return; }
@@ -439,7 +439,7 @@
     f.onchange = async () => {
       let s = null;
       try { s = L.clean(JSON.parse(await f.files[0].text()), today); } catch (e) { /* not a backup */ }
-      if (!s || (!s.subjects.length && !s.past.length)) return toast('That isn\u2019t a TallyKitten backup.');
+      if (!s || (!s.subjects.length && !s.past.length)) return toast('That isn\u2019t a TalliCat backup.');
       if (S.subjects.length && !(await ask('Replace what\u2019s here?', 'The backup will replace everything now in the app.', 'Replace', true))) return;
       S = s; save(); view = 'day'; date = picked = today; month = today.slice(0, 7); render(true); toast('Backup restored');
     };

@@ -1,4 +1,4 @@
-/* TallyKitten: dates and attendance maths. No screen code in here, so it can be tested on its own.
+/* TalliCat: dates and attendance maths. No screen code in here, so it can be tested on its own.
 
    Everything is saved in one object:
    subjects   [{ id, name, a0, t0 }]   a0 of t0 = lectures attended before using the app

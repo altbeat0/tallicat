@@ -88,6 +88,7 @@
       fancy: ['do I look expensive?', 'don\u2019t wait up', 'dressed to nap', 'the boa stays on', 'fashionably late, as always', 'who\u2019s paying?', 'table for one legend', 'no photos. okay, one', 'I\u2019m on the list', 'how\u2019s my hat?', 'too much? never', 'daahling'],
       gym: ['one more rep!', 'hnnnggg', 'leg day. all four', 'do you even lift?', 'I can feel it. everywhere', 'gains, then grains', 'spot me!', 'new year, new cat', 'is it over?', 'protein? fish.', 'sweating like a dog', 'mirror selfie after this'],
       date: ['act normal', 'does my fur look okay?', 'two straws. bold', 'we\u2019re just friends. purr', 'she likes naps too!', 'don\u2019t embarrass me', 'shhh, I\u2019m on a date', 'I ordered the fish', 'give us a minute?', 'is this going well?', 'love is... sharing dessert'],
+      drunk: ['hic', 'I love you. no, I LOVE you', 'the floor is moving. rude', 'I\u2019m not drunk. you\u2019re drunk', 'who\u2019s driving? not me', 'I can still do the maths. 70 is a number', 'one more. for the road I\u2019m lying on', 'I\u2019m texting my ex-owner', 'why are there two of you?', 'I have never been more sober', 'water. bring me water', 'let\u2019s start a law firm'],
       sick: ['achoo!', 'I have a cold', 'medicine tastes awful', 'soup, please', 'don\u2019t come close', 'is this a medical?', 'can I get a certificate?', 'sniffle', 'everything is spinning', 'blanket. more blanket', 'I\u2019ll be okay. rest helps'],
       loo: ['occupied!', 'do you MIND?', 'a little privacy?', 'knock first!', 'five more minutes in here', 'it\u2019s the only quiet place', 'good article, this', 'look away!', 'we\u2019re out of paper. nooo', 'don\u2019t judge me', 'this never happened']
     },
@@ -134,6 +135,7 @@
   // Goes through a whole list in random order before anything comes up again.
   const bags = new Map(), last = [];
   function draw(list, fill) {
+    if (!list || !list.length) return '';
     let bag = bags.get(list);
     if (!bag || !bag.length) {
       bag = list.slice();
@@ -152,12 +154,13 @@
     const from = [[LINES.time[s], 5], [LINES.chat, 3], [LINES.law, 2], [LINES.weekday[d.getDay()], 2], [LINES.season[d.getMonth() + 1], 1]];
     if (LINES.date[key]) from.push([LINES.date[key], 6]);
     if (off) from.push([LINES.off, 3]); else if (LINES.college[s]) from.push([LINES.college[s], 3]);
-    let n = Math.random() * from.reduce((x, y) => x + y[1], 0);
-    return draw(from.find((x) => (n -= x[1]) < 0)[0]);
+    const some = from.filter((x) => x[0].length);
+    let n = Math.random() * some.reduce((x, y) => x + y[1], 0);
+    return draw((some.find((x) => (n -= x[1]) < 0) || [])[0]);
   }
   function hello(d) {
     const key = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    return draw(LINES.date[key] || LINES.greet[slot(d.getHours())]);
+    return draw((LINES.date[key] || []).length ? LINES.date[key] : LINES.greet[slot(d.getHours())]);
   }
 
   const api = { LINES, slot, draw, small, hello };

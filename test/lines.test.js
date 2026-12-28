@@ -29,6 +29,8 @@ test('there is something to say at every hour of the year', () => {
   }
 });
 
+test('an emptied list stays quiet', () => assert.equal(T.draw([]), ''));
+
 test('nothing repeats until the list runs out', () => {
   const list = ['a', 'b', 'c', 'd', 'e'];
   assert.equal(new Set(Array.from({ length: 5 }, () => T.draw(list))).size, 5);
@@ -43,6 +45,9 @@ test('every scene has lines, a face and a place in the day', () => {
     assert.ok(Object.keys(o).length); Object.keys(o).forEach((k) => seen.add(k));
   }
   for (const k of Object.keys(SCENES)) assert.ok(seen.has(k), k);
+  // It drinks on weekend nights, but never by day.
+  const has = (day, h) => 'drunk' in options(new Date(2027, 0, day, h), false);
+  assert.ok(has(1, 23) && has(2, 1) && !has(1, 14));
   const at = (h) => Object.keys(options(new Date(2028, 4, 10, h), false));
   assert.deepEqual([at(8), at(12), at(15)], [['sleepy'], ['hungry'], ['fat']]);
 });

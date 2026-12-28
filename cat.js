@@ -12,6 +12,7 @@
     if (face !== el.dataset.rest) nap = setTimeout(() => { el.dataset.face = el.dataset.rest; }, ms || 1600);
   }
   function say(text, ms) {
+    if (!text) return;
     bubble.textContent = text;
     if (!bubble.classList.contains('on')) M.move(bubble, [{ opacity: 0, transform: 'translateY(6px) scale(.85)' }, { opacity: 1, transform: 'none' }], 240, 'cubic-bezier(.3, 1.4, .5, 1)');
     bubble.classList.add('on');

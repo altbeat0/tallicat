@@ -1,4 +1,4 @@
-/* TallyKitten movement. Three rules:
+/* TalliCat movement. Three rules:
    1. Touch answers at once, and things follow the finger.
    2. Movement is short (about 0.2 to 0.4 seconds) and shows where something came from or what changed.
    3. With "Reduce Motion" on, nothing slides, bounces or pops. */

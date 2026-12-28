@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "TallyKitten",
-  "short_name": "TallyKitten",
+  "name": "TalliCat",
+  "short_name": "TalliCat",
   "description": "Track your college attendance, subject by subject.",
   "start_url": "./",
   "scope": "./",
