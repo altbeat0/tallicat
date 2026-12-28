@@ -18,8 +18,9 @@
 </head>
 <body>
 <div id="app">
-<main id="screen" tabindex="-1"><noscript>TallyKitten needs JavaScript turned on.</noscript></main>
-<div id="cat" aria-hidden="true"><svg aria-hidden="true" viewBox="0 12 390 80" preserveAspectRatio="xMidYMax meet" fill="none" stroke="#5B4034" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<main id="screen" tabindex="-1"><div id="page"><noscript>TallyKitten needs JavaScript turned on.</noscript></div></main>
+<div id="fade" aria-hidden="true"></div>
+<div id="cat" aria-hidden="true"><svg aria-hidden="true" viewBox="0 -16 390 108" fill="none" stroke="#5B4034" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
 <g class="tail"><path d="M322 104C352 98 374 82 373 56C372 36 352 30 345 42C341 50 347 57 354 54" stroke-width="19"></path><path d="M322 104C352 98 374 82 373 56C372 36 352 30 345 42C341 50 347 57 354 54" stroke="#FFF0D9" stroke-width="13.5"></path><path d="M345 43C341 50 347 57 354 54" stroke="#F6BE8E" stroke-width="13.5"></path></g>
 <defs><clipPath id="catbody"><path d="M88 104C98 62 138 40 186 37C212 35 226 39 246 32C292 17 338 46 342 104Z"></path></clipPath></defs>
 <g class="body"><path d="M88 104C98 62 138 40 186 37C212 35 226 39 246 32C292 17 338 46 342 104Z" fill="#FFF0D9"></path>
@@ -28,16 +29,19 @@
 <path d="M88 104C98 62 138 40 186 37C212 35 226 39 246 32C292 17 338 46 342 104"></path>
 <path d="M256 104C250 80 264 62 288 62"></path><path d="M196 74q7 3 13 1M214 82q6 2 11 0M176 84q6 2 11 1" stroke-width="2"></path></g>
 <path d="M118 104C120 90 134 84 150 86C164 88 170 96 170 104" fill="#FFF0D9"></path><path d="M146 98v6M157 99v5" stroke-width="2.2"></path>
-<g><path d="M31 80C29 66 34 54 42 47L40 21C40 17 44 16 46 18L65 35C74 33 84 33 93 35L111 17C113 15 117 16 117 20L116 47C124 55 128 66 126 80C124 94 114 106 78 106C44 106 33 94 31 80Z" fill="#FFF0D9"></path>
+<g class="zzz" stroke="none" fill="#5B4034" font-family="Nunito, sans-serif" font-weight="900"><text x="128" y="26" font-size="13">z</text><text x="139" y="13" font-size="17">z</text><text x="153" y="-1" font-size="21">z</text></g>
+<g class="catface"><path d="M31 80C29 66 34 54 42 47L40 21C40 17 44 16 46 18L65 35C74 33 84 33 93 35L111 17C113 15 117 16 117 20L116 47C124 55 128 66 126 80C124 94 114 106 78 106C44 106 33 94 31 80Z" fill="#FFF0D9"></path>
 <path d="M93 35L111 17C113 15 117 16 117 20L116 47C121 52 125 59 126 67C112 68 96 56 93 35Z" fill="#F6BE8E"></path>
 <path d="M47 27L48 40L57 36Z" fill="#F9CFC4" stroke="none"></path><path d="M110 26L110 40L101 36Z" fill="#F9CFC4" stroke="none"></path>
 <path d="M74 41v8M81 41v8" stroke-width="2.2"></path>
-<path d="M48 71q8 7 16 0M92 71q8 7 16 0"></path>
+<path class="asleep" d="M48 71q8 7 16 0M92 71q8 7 16 0"></path>
+<g class="awake" fill="#5B4034" stroke="none"><circle cx="56" cy="71" r="5.500"></circle><circle cx="100" cy="71" r="5.500"></circle><circle cx="58" cy="69" r="1.900" fill="#FFF"></circle><circle cx="102" cy="69" r="1.900" fill="#FFF"></circle></g>
 <ellipse cx="48" cy="84" rx="7" ry="4" fill="#F9CFC4" stroke="none"></ellipse><ellipse cx="109" cy="84" rx="7" ry="4" fill="#F9CFC4" stroke="none"></ellipse>
 <path d="M74 78h8l-4 4.500z" fill="#5B4034"></path><path d="M78 83q-4 7-10 4M78 83q4 7 10 4" stroke-width="2.2"></path>
 <path d="M36 78L14 74M36 85L15 88M121 78L142 73M121 85L141 86" stroke-width="1.800"></path></g>
 </svg></div>
 <nav id="tabs" aria-label="Main" hidden>
+<i class="pill" aria-hidden="true"></i>
 <button data-act="tab" data-v="day">Today</button>
 <button data-act="tab" data-v="calendar">Calendar</button>
 <button data-act="tab" data-v="subjects">Subjects</button>
@@ -47,6 +51,7 @@
 <dialog id="ask"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="logic.js"></script>
+<script src="motion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

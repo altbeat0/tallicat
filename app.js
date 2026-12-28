@@ -1,7 +1,7 @@
 /* TallyKitten screens. The maths lives in logic.js. */
 (function () {
   'use strict';
-  const L = window.TK, STORE = 'tallykitten:v2', PLAN = 'tallykitten:plan';
+  const L = window.TK, M = window.Motion, STORE = 'tallykitten:v2', PLAN = 'tallykitten:plan';
   const $ = (id) => document.getElementById(id);
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -60,10 +60,10 @@
 
   function ring(x, size, font) {
     const c = 2 * Math.PI * 42, w = size < 60 ? 12 : 11;
-    const arc = (r, color) => (r > 0 ? `<circle cx="50" cy="50" r="42" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(Math.min(1, r) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
+    const arc = (r, color, name) => (r > 0 ? `<circle data-ring="${name}" cx="50" cy="50" r="42" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(Math.min(1, r) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
     const color = !x.t || x.ok ? 'var(--ring-ok)' : x.pct >= S.min ? 'var(--ring-mid)' : 'var(--ring-low)';
     const g = S.need / 100 * 2 * Math.PI - Math.PI / 2, p = (r) => (50 + r * Math.cos(g)).toFixed(1) + ' ' + (50 + r * Math.sin(g)).toFixed(1);
-    return `<div class="ring" style="--s:${size}px;font-size:${font}px"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--track)" stroke-width="${w}"/>${x.t && x.m ? arc((x.a + x.m) / x.t, 'var(--ring-med)') : ''}${x.t ? arc(x.a / x.t, color) : ''}<path d="M${p(35)}L${p(49)}" stroke="var(--ink)" stroke-width="3.500" stroke-linecap="round"/></svg><span>${x.t ? x.pct + '%' : '\u2013'}</span></div>`;
+    return `<div class="ring" style="--s:${size}px;font-size:${font}px"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--track)" stroke-width="${w}"/>${x.t && x.m ? arc((x.a + x.m) / x.t, 'var(--ring-med)', (x.id || 'all') + '-med') : ''}${x.t ? arc(x.a / x.t, color, x.id || 'all') : ''}<path d="M${p(35)}L${p(49)}" stroke="var(--ink)" stroke-width="3.500" stroke-linecap="round"/></svg><span>${x.t ? x.pct + '%' : '\u2013'}</span></div>`;
   }
 
   function advice(x) {
@@ -130,10 +130,10 @@
     return `<div class="head"><button class="round" data-act="go" data-v="-1" aria-label="Previous day">${icon.back}</button><h1>${longDate(date)}</h1><button class="round" data-act="go" data-v="1" aria-label="Next day" ${date >= today ? 'disabled' : ''}>${icon.next}</button></div>
       ${date !== today ? `<button class="link" data-act="${fromCalendar ? 'toCalendar' : 'now'}" style="align-self:center;margin:-10px 0 -8px">Back to ${fromCalendar ? 'calendar' : 'today'}</button>` : ''}
       ${top}
-      <div class="row"><p class="soft grow">${status}</p><button class="btn pill ${d.h ? 'on' : ''}" data-act="holiday" data-k="${date}" aria-pressed="${!!d.h}">Holiday</button></div>
+      <div class="slide set"><div class="row"><p class="soft grow">${status}</p><button class="btn pill ${d.h ? 'on' : ''}" data-act="holiday" data-k="${date}" aria-pressed="${!!d.h}">Holiday</button></div>
       ${early}
       ${d.h ? '<div class="note blue" style="padding:24px 18px;text-align:center;border-radius:20px"><h2>Holiday</h2><p style="font-size:16px">Nothing is counted. Tap Holiday again to undo.</p></div>' : `<div class="list">${rows}<button class="btn dash" data-act="extra">Extra lecture</button>${list.length ? '' : fullDay()}</div>
-      ${list.length ? `<div class="btns">${info.left ? `<button class="btn" data-act="fill" data-v="no">Missed ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attended ${some ? 'the rest' : 'all'}</button>` : '<button class="link" style="margin:auto" data-act="clear">Clear this day</button>'}</div>` : ''}`}`;
+      ${list.length ? `<div class="btns">${info.left ? `<button class="btn" data-act="fill" data-v="no">Missed ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attended ${some ? 'the rest' : 'all'}</button>` : '<button class="link" style="margin:auto" data-act="clear">Clear this day</button>'}</div>` : ''}`}</div>`;
   }
 
   function calendarScreen() {
@@ -183,7 +183,7 @@
       text = i.plan ? 'You made a plan for this day. Fill in what really happened.' : i.today ? 'Fill this in once college is over.' : i.kind === 'empty' ? 'This day isn\u2019t counted yet.' : 'Nothing here. If you had college, add it.';
       btns = b('Fill in', 'open', undefined, true) + hol;
     }
-    return `<section class="card set" aria-live="polite"><div class="field"><h2>${longDate(k)}</h2><span class="soft">${side}</span></div><div>${text}</div><div class="btns">${btns}</div></section>`;
+    return `<section class="card set slide" aria-live="polite"><div class="field"><h2>${longDate(k)}</h2><span class="soft">${side}</span></div><div>${text}</div><div class="btns">${btns}</div></section>`;
   }
 
   // Subject names short enough for a narrow column, such as "Civil Proced."
@@ -209,9 +209,9 @@
     if (k <= today) return `<section class="card"><h2>${longDate(k)}</h2><p>Pick a day after today to plan it.</p></section>`;
     const some = i.left < list.length;
     return `<section class="set"><div class="head"><button class="round" data-act="planGo" data-v="-1" aria-label="Previous day" ${L.addDays(k, -1) <= today ? 'disabled' : ''}>${icon.back}</button><h2>${longDate(k)}</h2><button class="round" data-act="planGo" data-v="1" aria-label="Next day">${icon.next}</button></div>
-      ${d.h ? '' : `${list.length && i.left ? `<div class="btns"><button class="btn" data-act="fill" data-v="no">Miss ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attend ${some ? 'the rest' : 'all'}</button></div>` : ''}
+      <div class="slide set">${d.h ? '' : `${list.length && i.left ? `<div class="btns"><button class="btn" data-act="fill" data-v="no">Miss ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attend ${some ? 'the rest' : 'all'}</button></div>` : ''}
       <div class="list">${lectureRows(list, by)}<button class="btn dash" data-act="extra">Extra lecture</button>${list.length ? '' : fullDay()}</div>`}
-      <div class="btns"><button class="btn ${d.h ? 'on' : ''}" data-act="holiday" data-k="${k}" aria-pressed="${!!d.h}">Holiday</button>${i.no && !d.h ? `<button class="btn ${d.med ? 'on' : ''}" data-act="medical" data-k="${k}" aria-pressed="${!!d.med}">Medical</button>` : ''}${d.l && !d.h ? '<button class="btn" data-act="clear">Clear day</button>' : ''}</div></section>`;
+      <div class="btns"><button class="btn ${d.h ? 'on' : ''}" data-act="holiday" data-k="${k}" aria-pressed="${!!d.h}">Holiday</button>${i.no && !d.h ? `<button class="btn ${d.med ? 'on' : ''}" data-act="medical" data-k="${k}" aria-pressed="${!!d.med}">Medical</button>` : ''}${d.l && !d.h ? '<button class="btn" data-act="clear">Clear day</button>' : ''}</div></div></section>`;
   }
 
   function subjectsScreen() {
@@ -255,22 +255,32 @@
   }
 
   /* ---------- drawing ---------- */
-  function render(top) {
-    const el = $('screen'), y = el.scrollTop, a = document.activeElement;
+  function render(top, from) {
+    const el = $('screen'), page = $('page'), y = el.scrollTop, a = document.activeElement;
     const focus = a && el.contains(a) && a.dataset.act ? [a.dataset.act, a.dataset.i, a.dataset.v, a.dataset.k] : null;
     const isSetup = !S.subjects.length;
-    el.innerHTML = isSetup ? setup() : { day: dayScreen, calendar: calendarScreen, subjects: subjectsScreen, settings: settingsScreen }[view]();
+    page.innerHTML = isSetup ? setup() : { day: dayScreen, calendar: calendarScreen, subjects: subjectsScreen, settings: settingsScreen }[view]();
     $('tabs').hidden = isSetup;
-    for (const b of $('tabs').children) {
+    $('app').classList.toggle('setup', isSetup);
+    page.classList.toggle('planning', planning());
+    $('tabs').style.setProperty('--at', { day: 0, calendar: 1 }[view] ?? 2);
+    for (const b of $('tabs').querySelectorAll('button')) {
       if (b.dataset.v === view || (view === 'settings' && b.dataset.v === 'subjects')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
     el.scrollTop = top ? 0 : y;
+    M.rings(page);
+    if (from) M.enter(from.what ? page.querySelector(from.what) : page, from.x || 0, from.y || 0);
+    else if (top) M.enter(page, 0, 10);
+    edge();
     if (top) el.focus({ preventScroll: true });
     else if (focus) {
       const same = [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === focus[0] && b.dataset.i === focus[1] && b.dataset.v === focus[2] && b.dataset.k === focus[3]);
       if (same) same.focus({ preventScroll: true });
     }
   }
+
+  // The top bar only turns to frosted glass once something is behind it.
+  function edge() { $('app').classList.toggle('scrolled', $('screen').scrollTop > 6); }
 
   let toastTimer;
   function toast(t, undo) {
@@ -310,6 +320,10 @@
     if (d[name]) delete d[name]; else d[name] = true;
     L.tidy(C, k); save(); render();
   }
+  // The cat looks up when today is completely filled in.
+  function cheer() {
+    if (view === 'day' && date === today && L.dayInfo(S, today, today).left === 0) M.wake($('cat'), 1800);
+  }
   function startPlan() {
     plan = L.planCopy(S, null, today);
     if (picked <= today) picked = L.addDays(today, 1);
@@ -319,12 +333,12 @@
 
   function drawSheet() {
     const list = L.lecturesFor(now(), onDay()), x = sheet.i === null ? null : list[sheet.i], wd = DAYS[L.weekday(onDay())];
-    $('sheet').innerHTML = `<div class="field"><h2>${x ? 'Who took lecture ' + (sheet.i + 1) + '?' : 'Which subject was it?'}</h2><button class="round" data-act="closeSheet" aria-label="Close">${icon.no}</button></div>
+    $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div><div class="field"><h2>${x ? 'Who took lecture ' + (sheet.i + 1) + '?' : 'Which subject was it?'}</h2><button class="round" data-act="closeSheet" aria-label="Close">${icon.no}</button></div>
       <div class="chips">${S.subjects.map((s) => `<button class="chip" data-act="choose" data-k="${s.id}" aria-pressed="${!!x && x.s === s.id}">${esc(s.name)}</button>`).join('')}</div>
       ${planning() ? '' : `<button class="switch" role="switch" aria-checked="${sheet.every}" data-act="every"><i></i><span>Make this the usual for every ${wd}</span></button>`}
       ${x ? `<button class="btn" data-act="cancelled">Nobody, it was a free lecture</button>${x.u === null ? '<button class="link" data-act="removeLecture">Remove this extra lecture</button>' : ''}` : ''}`;
   }
-  function openSheet(i) { sheet = { i, every: false }; drawSheet(); $('sheet').showModal(); }
+  function openSheet(i) { sheet = { i, every: false }; $('sheet').style.transform = ''; drawSheet(); $('sheet').showModal(); }
   // "Every week" changes the usual timetable for that weekday, one lecture at a time.
   function usual(from, to) {
     const row = S.timetable[L.weekday(date)], at = from === null ? -1 : row.indexOf(from);
@@ -359,13 +373,26 @@
 
   /* ---------- taps ---------- */
   const acts = {
-    tab(b) { view = b.dataset.v; if (view === 'calendar') { picked = plan && date === today ? L.addDays(today, 1) : date; month = picked.slice(0, 7); } date = today; fromCalendar = false; render(true); },
-    toCalendar() { picked = date; month = date.slice(0, 7); date = today; fromCalendar = false; view = 'calendar'; render(true); },
-    settings() { view = 'settings'; render(true); },
-    go(b) { const k = L.addDays(date, +b.dataset.v); if (k <= today) { date = k; render(); $('screen').scrollTop = 0; } },
+    tab(b) {
+      const order = ['day', 'calendar', 'subjects', 'settings'], was = order.indexOf(view);
+      view = b.dataset.v; if (view === 'calendar') { picked = plan && date === today ? L.addDays(today, 1) : date; month = picked.slice(0, 7); } date = today; fromCalendar = false; render(true, { x: Math.sign(order.indexOf(view) - was) * 26, y: was === order.indexOf(view) ? 10 : 0 });
+    },
+    toCalendar() { picked = date; month = date.slice(0, 7); date = today; fromCalendar = false; view = 'calendar'; render(true, { x: 26 }); },
+    settings() { view = 'settings'; render(true, { x: 26 }); },
+    go(b) { const k = L.addDays(date, +b.dataset.v); if (k <= today) { date = k; render(false, { what: '.slide', x: +b.dataset.v * 30 }); $('screen').scrollTop = 0; } },
     now() { date = today; fromCalendar = false; render(true); },
-    mark(b) { change(onDay(), (d) => { const x = d.l[+b.dataset.i]; x.st = x.st === b.dataset.v ? '' : b.dataset.v; }); },
-    fill(b) { change(onDay(), (d) => d.l.forEach((x) => { if (!x.st) x.st = b.dataset.v; })); },
+    mark(b) {
+      const { i, v } = b.dataset;
+      change(onDay(), (d) => { const x = d.l[+i]; x.st = x.st === v ? '' : v; });
+      M.pop([...$('page').querySelectorAll(`.tick[data-i="${i}"][data-v="${v}"]`)]);
+      cheer();
+    },
+    fill(b) {
+      const v = b.dataset.v, before = L.lecturesFor(now(), onDay()).map((x) => x.st);
+      change(onDay(), (d) => d.l.forEach((x) => { if (!x.st) x.st = v; }));
+      M.pop([...$('page').querySelectorAll(`.tick[data-v="${v}"]`)].filter((t) => !before[+t.dataset.i]));
+      cheer();
+    },
     clear() {
       const C = now(), k = onDay(), d = C.days[k];
       if (d) { delete d.l; delete d.at; delete d.med; L.tidy(C, k); save(); render(); }
@@ -380,17 +407,17 @@
       if (Object.keys(old).some((k) => old[k].l)) toast('Plan cleared', () => { plan = L.planCopy(S, old, today); view = 'calendar'; picked = Object.keys(old).sort()[0]; month = picked.slice(0, 7); save(); render(); });
     },
     planThis(b) { picked = b.dataset.k; startPlan(); render(); },
-    planGo(b) { const k = L.addDays(picked, +b.dataset.v); if (k > today) { picked = k; month = k.slice(0, 7); render(); } },
-    open(b) { date = b.dataset.k; view = 'day'; fromCalendar = true; render(true); },
-    pick(b) { picked = b.dataset.k; render(); },
-    month(b) { const [y, m] = month.split('-').map(Number); month = L.key(new Date(y, m - 1 + +b.dataset.v, 1, 12)).slice(0, 7); render(); },
+    planGo(b) { const k = L.addDays(picked, +b.dataset.v); if (k > today) { picked = k; month = k.slice(0, 7); render(false, { what: '.slide', x: +b.dataset.v * 30 }); } },
+    open(b) { date = b.dataset.k; view = 'day'; fromCalendar = true; render(true, { x: -26 }); },
+    pick(b) { const x = b.dataset.k < picked ? -1 : 1, same = picked === b.dataset.k; picked = b.dataset.k; render(false, same ? null : { what: '.slide', x: x * 18 }); },
+    month(b) { const [y, m] = month.split('-').map(Number); month = L.key(new Date(y, m - 1 + +b.dataset.v, 1, 12)).slice(0, 7); render(false, { what: '.month', x: +b.dataset.v * 30 }); },
     thisMonth() { month = today.slice(0, 7); picked = today; render(); },
     lecture(b) { openSheet(+b.dataset.i); },
     extra() { openSheet(null); },
     every() { sheet.every = !sheet.every; drawSheet(); $('sheet').querySelector('.switch').focus(); },
-    closeSheet() { $('sheet').close(); },
+    closeSheet() { M.hide($('sheet')); },
     choose(b) {
-      const id = b.dataset.k, { i, every } = sheet; $('sheet').close();
+      const id = b.dataset.k, { i, every } = sheet; M.hide($('sheet'));
       change(onDay(), (d) => {
         if (i === null) { if (every) usual(null, id); d.l.push({ s: id, u: every ? id : null, st: '' }); return; }
         const x = d.l[i]; x.s = id; if (x.st === 'off') x.st = '';
@@ -398,10 +425,10 @@
       });
     },
     cancelled() {
-      const { i, every } = sheet; $('sheet').close();
+      const { i, every } = sheet; M.hide($('sheet'));
       change(onDay(), (d) => { d.l[i].st = 'off'; if (every && d.l[i].u !== null) usual(d.l[i].u, null); });
     },
-    removeLecture() { const { i } = sheet; $('sheet').close(); change(onDay(), (d) => { d.l.splice(i, 1); }); },
+    removeLecture() { const { i } = sheet; M.hide($('sheet')); change(onDay(), (d) => { d.l.splice(i, 1); }); },
     addRow() { draft.rows.push({ name: '', a: '', t: '' }); render(); $('screen').querySelectorAll('[data-in=name]')[draft.rows.length - 1].focus(); },
     dropRow(b) { if (draft.rows.length > 1) { draft.rows.splice(+b.dataset.i, 1); render(); } },
     mid() { draft.mid = !draft.mid; render(); },
@@ -438,7 +465,16 @@
     const b = e.target.closest('[data-act]');
     if (b && !b.disabled) acts[b.dataset.act](b);
   });
-  $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
+  $('screen').addEventListener('scroll', edge, { passive: true });
+  $('cat').addEventListener('click', () => M.wake($('cat'), 2200));
+  M.pullToClose($('sheet'));
+  M.bounce($('screen'), $('page'), iOS);
+  M.swipe($('screen'), (d) => {
+    const b = { dataset: { v: String(d) } };
+    if (!S.subjects.length) return;
+    if (view === 'day') acts.go(b); else if (view === 'calendar') acts.month(b);
+  });
+  $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) M.hide($('sheet')); });
 
   /* ---------- typing ---------- */
   document.addEventListener('input', (e) => {

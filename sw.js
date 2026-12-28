@@ -1,8 +1,8 @@
 /* Offline support: keeps a full copy of the app on the phone.
    VERSION is filled in by "node tools/stamp.js". Run it after changing any file listed below. */
-const VERSION = '02f3bb3828';
+const VERSION = 'a9222882af';
 const CACHE = 'tallykitten-' + VERSION;
-const FILES = ['./', 'index.html', 'styles.css', 'logic.js', 'app.js', 'manifest.json', 'fonts/nunito.woff2', 'favicon-96x96.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'styles.css', 'logic.js', 'motion.js', 'app.js', 'manifest.json', 'fonts/nunito.woff2', 'favicon-96x96.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
