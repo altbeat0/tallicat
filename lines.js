@@ -15,14 +15,14 @@
       night: ['getting sleepy', 'nearly bedtime', 'one last check?', 'hello, night owl', 'hat on. sleep mode', 'quiet out tonight']
     },
     time: {
-      late: ['sleep. it\u2019s free', 'your bed misses you', 'nothing good happens at 3 am', 'the reading can wait', 'I have a hat for this', 'close the app, close your eyes', 'tomorrow-you says please sleep', 'even I sleep at night', 'one more reel? no.', 'water, then bed', 'it\u2019s so late it\u2019s early', 'shhh', 'are you studying or scrolling?', 'I\u2019ll guard the app. go sleep'],
+      late: ['sleep. it\u2019s free', 'your bed misses you', 'nothing good happens at 3 am', 'the reading can wait', 'I have a hat for this', 'close the app, close your eyes', 'tomorrow-you says please sleep', 'even I sleep at night', 'one more reel? no.', 'water, then bed', 'it\u2019s so late it\u2019s early', 'shhh', 'are you studying or scrolling?', 'I\u2019ll guard the app. go sleep', 'ninni a rhi', 'soi soi krleta hu'],
       dawn: ['the milk isn\u2019t even here yet', 'five more minutes?', 'go back to bed. I would', 'peaceful, isn\u2019t it', 'yawn', 'did you sleep at all?', 'first one up gets the window', 'stretch with me', 'chai o\u2019clock soon', 'too early for opinions'],
       morning: ['coffee first', 'chai first', 'did you eat?', 'bag, keys, ID card', 'don\u2019t forget your charger', 'today looks nappable', 'I\u2019ve been up for ages. lie.', 'sunny spot located', 'you look awake. impressive', 'one paw at a time', 'big stretch. try it', 'okay. we can do this'],
-      midday: ['sit up straight. not me, you', 'drink some water', 'is it nap time yet?', 'halfway to lunch', 'I\u2019m busy. can\u2019t you tell?', 'the sun moved. so must I', 'mid-morning snack?', 'loaf mode', 'blink twice if you\u2019re bored', 'you\u2019re doing fine'],
-      lunch: ['share your lunch?', 'eat something', 'food, then nap', 'I smell samosas', 'post-lunch sleepiness is real', 'I had fish. in my dream', 'a nap is basically dessert', 'full belly, slow brain', 'canteen or home food?', 'don\u2019t skip lunch'],
+      midday: ['sit up straight. not me, you', 'drink some water', 'is it nap time yet?', 'halfway to lunch', 'I\u2019m busy. can\u2019t you tell?', 'the sun moved. so must I', 'mid-morning snack?', 'loaf mode', 'blink twice if you\u2019re bored', 'you\u2019re doing fine', 'bhuku lgi'],
+      lunch: ['share your lunch?', 'eat something', 'food, then nap', 'I smell samosas', 'post-lunch sleepiness is real', 'I had fish. in my dream', 'a nap is basically dessert', 'full belly, slow brain', 'canteen or home food?', 'don\u2019t skip lunch', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi'],
       afternoon: ['chai break?', 'the afternoon is for lying down', 'almost done', 'the sunny spot is gone', 'snack?', 'stretch your legs', 'home time soon', 'I did a lot today. lie.', 'traffic already?', 'hang in there'],
-      evening: ['long day, huh', 'shoes off', 'tell me about your day', 'dinner?', 'you\u2019ve earned a sit', 'belly up. try it', 'call your people', 'is that dinner I smell?', 'no more thinking today', 'rest is productive', 'good job today'],
-      night: ['bedtime soon', 'phone down soon?', 'pack your bag for tomorrow', 'set your alarm', 'brush your teeth', 'last scroll. promise?', 'one more page, then sleep', 'I\u2019m already in my hat', 'dream of fish', 'today is over. well done', 'charge your phone', 'lights out?']
+      evening: ['long day, huh', 'shoes off', 'tell me about your day', 'dinner?', 'you\u2019ve earned a sit', 'belly up. try it', 'call your people', 'is that dinner I smell?', 'no more thinking today', 'rest is productive', 'good job today', 'camp burger khaana hai', 'daily burger khaana hai', 'high spirits jaungi', 'bhuku lgi'],
+      night: ['bedtime soon', 'phone down soon?', 'pack your bag for tomorrow', 'set your alarm', 'brush your teeth', 'last scroll. promise?', 'one more page, then sleep', 'I\u2019m already in my hat', 'dream of fish', 'today is over. well done', 'charge your phone', 'lights out?', 'ninni a rhi', 'soi soi krleta hu']
     },
     // Only on days with college.
     college: {
@@ -35,15 +35,15 @@
       night: ['college tomorrow?', 'what\u2019s first tomorrow?']
     },
     // Sundays, holidays and days with nothing on.
-    off: ['no college. bliss', 'nap day', 'we rest today', 'nothing to mark. nothing to do', 'horizontal is the plan', 'no lectures, only vibes', 'today I am a rug', 'do something fun', 'day off. belly up', 'I cleared my schedule', 'nobody say \u201cassignment\u201d'],
+    off: ['no college. bliss', 'nap day', 'we rest today', 'nothing to mark. nothing to do', 'horizontal is the plan', 'no lectures, only vibes', 'today I am a rug', 'do something fun', 'day off. belly up', 'I cleared my schedule', 'nobody say \u201cassignment\u201d', 'soi soi krleta hu'],
     weekday: [
       ['Sunday is for lying down', 'tomorrow is Monday. sorry', 'slow Sunday', 'lazy day approved', 'Sunday scaries? pet me'],
       ['Monday. ugh', 'Mondays should be illegal', 'we begin again', 'I don\u2019t do Mondays', 'one Monday at a time'],
       ['Tuesday. still?', 'Tuesday is Monday again', 'it\u2019s only Tuesday', 'fishy Tuesday'],
       ['halfway there!', 'Wednesday. the middle bit', 'downhill from here', 'hump day. I am the hump'],
       ['almost Friday', 'Thursday. so close', 'Friday\u2019s little sibling', 'one more push'],
-      ['Friday!', 'smells like the weekend', 'Friday mood', 'we made it. nearly'],
-      ['who has college on a Saturday?', 'Saturday. half a holiday', 'weekend-ish', 'one more day, then Sunday']
+      ['Friday!', 'smells like the weekend', 'Friday mood', 'we made it. nearly', 'high spirits jaungi'],
+      ['who has college on a Saturday?', 'Saturday. half a holiday', 'weekend-ish', 'one more day, then Sunday', 'high spirits jaungi']
     ],
     // Special days, as month-day.
     date: {
@@ -56,7 +56,7 @@
       '08-15': ['happy Independence Day!', 'flags up, paws up'],
       '10-02': ['happy Gandhi Jayanti', 'a peaceful day. a peaceful nap'],
       '10-31': ['boo', 'I\u2019m a spooky cat', 'trick or tuna'],
-      '11-26': ['happy Constitution Day!', 'we, the kittens of India', 'Article 1: naps'],
+      '11-26': ['happy Constitution Day!'],
       '12-24': ['is that a tree? can I climb it?', 'almost Christmas'],
       '12-25': ['merry Christmas!', 'I got you a nap', 'who left tinsel here?'],
       '12-31': ['last nap of the year', 'see you next year. tomorrow', 'you got through a whole year']
@@ -70,24 +70,24 @@
       11: ['nice breeze', 'sweets? for me?'], 12: ['cosy season', 'blanket. now', 'year-end nap']
     },
     // Any time at all.
-    chat: ['mrrp?', 'meow', 'prrt', 'boop', 'yes?', 'hm?', 'you called?', 'pet me instead', 'scratch my chin', 'behind the ears, please', 'five more minutes', 'I was busy. sleeping', 'do you have fish?', 'fish?', 'I saw a bird once', 'knocks your pen off the desk', 'that box looks comfy', 'I sit where I like', 'you\u2019re warm. stay', 'I like you', 'don\u2019t tell the dog', 'I work here', 'employee of the month', 'I do the maths, you do the walking', 'you can do this', 'proud of you, by the way', 'small steps count', 'one lecture at a time', 'I believe in you. sleepily', 'be nice to yourself', 'tail says hello', 'stop poking. or don\u2019t', 'paws off. okay, paws on'],
+    chat: ['mrrp?', 'meow', 'prrt', 'boop', 'yes?', 'hm?', 'you called?', 'pet me instead', 'scratch my chin', 'behind the ears, please', 'five more minutes', 'I was busy. sleeping', 'do you have fish?', 'fish?', 'I saw a bird once', 'knocks your pen off the desk', 'that box looks comfy', 'I sit where I like', 'you\u2019re warm. stay', 'I like you', 'don\u2019t tell the dog', 'I work here', 'employee of the month', 'I do the maths, you do the walking', 'you can do this', 'proud of you, by the way', 'small steps count', 'one lecture at a time', 'I believe in you. sleepily', 'be nice to yourself', 'tail says hello', 'stop poking. or don\u2019t', 'paws off. okay, paws on', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi'],
     // Talking in its sleep.
-    dream: ['mmm... fish', 'zzz... present, sir...', 'five more minutes...', '...proxy...', '*snore*', '*twitch*', '...come back, bird...', '...objection...', '...seventy percent...', '...no... not an 8 am...', '...so many samosas...', '...I can fly...', '...who moved my box...', '...mine...', '*tiny snore*', '...roll number... nine lives...', '...biscuit...', '...not the vacuum...'],
+    dream: ['mmm... fish', 'zzz... present, sir...', 'five more minutes...', '...proxy...', '*snore*', '*twitch*', '...come back, bird...', '...seventy percent...', '...no... not an 8 am...', '...so many samosas...', '...I can fly...', '...who moved my box...', '...mine...', '*tiny snore*', '...roll number... nine lives...', '...biscuit...', '...not the vacuum...', 'ninni a rhi', 'soi soi krleta hu'],
     nightDream: ['...counting sheep... one... fish...', '*very deep snore*', '...moon...', '...shhh... sleeping...', '...goodnight...', '...warm...'],
 
     // What it says in the middle of something. The names match scenes.js.
     scene: {
-      study: ['shh. studying', 'I\u2019ve read this line four times', 'highlighting everything', 'is this in the syllabus?', 'one more page', 'page 1 of 900', 'I understand none of this', 'who wrote this judgment?', 'exam tomorrow? no? phew', 'I\u2019ll make notes. later', 'bare act. bare minimum'],
-      sleepy: ['nnngh', 'who invented 8 am?', 'eyes open. brain closed', 'is it... Tuesday?', 'don\u2019t talk to me yet', 'I\u2019m up. I\u2019m up...', 'yaaawn', 'loading... please wait', 'this mug is my friend', 'just resting my eyes', 'why is the sun so loud'],
+      study: ['shh. studying', 'I\u2019ve read this line four times', 'highlighting everything', 'is this in the syllabus?', 'one more page', 'page 1 of 900', 'I understand none of this', 'exam tomorrow? no? phew', 'I\u2019ll make notes. later'],
+      sleepy: ['nnngh', 'who invented 8 am?', 'eyes open. brain closed', 'is it... Tuesday?', 'don\u2019t talk to me yet', 'I\u2019m up. I\u2019m up...', 'yaaawn', 'loading... please wait', 'this mug is my friend', 'just resting my eyes', 'why is the sun so loud', 'ninni a rhi', 'soi soi krleta hu'],
       coffee: ['dip... and crunch', 'the biscuit fell in. nooo', 'slurp', 'three seconds. no longer', 'coffee fixes most things', 'want a biscuit?', 'one sip, one thought', 'ahhh', 'break time is sacred', 'too hot. too hot. okay'],
       binge: ['one more episode', 'am I still watching? YES', 'just till the cliffhanger', 'no spoilers!', 'it\u2019s only 40 minutes', 'shh, this is the good part', 'he did WHAT?', 'season 3 by sunrise', 'pass the popcorn', 'skip intro', 'I\u2019ll sleep when it ends', 'nobody look at the clock'],
       sad: ['this song gets me', 'sniff', 'I\u2019m fine. it\u2019s the onions', 'play it again', 'nobody understands. except you', 'just one more sad song', 'the bridge always makes me cry', 'rain would be nice right now', 'it\u2019ll feel better tomorrow', 'okay. I needed that', 'text a friend. I did', 'sit with me a minute'],
-      hungry: ['FOOD', 'is it lunch yet?', 'my tummy said something', 'fish fish fish', 'I haven\u2019t eaten in 20 minutes', 'feed me, counsel', 'bowl: empty. me: also', 'who cooked? can I have it?', 'I could eat a bench', 'biryani. I smell biryani', 'hurry up, noon!', 'grrrumble'],
+      hungry: ['FOOD', 'is it lunch yet?', 'my tummy said something', 'fish fish fish', 'I haven\u2019t eaten in 20 minutes', 'bowl: empty. me: also', 'who cooked? can I have it?', 'I could eat a bench', 'biryani. I smell biryani', 'hurry up, noon!', 'grrrumble', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi'],
       fat: ['so... full...', 'I regret nothing', 'I live here now', 'don\u2019t make me laugh', 'one more bite? okay', 'roll me home', 'burp. excuse me', 'worth it', 'is there dessert?', 'I am a circle', 'nobody move me', 'lunch won'],
-      fancy: ['who\u2019s paying?', 'how\u2019s my hat?', 'too much? never', 'daahling'],
+      fancy: ['who\u2019s paying?', 'how\u2019s my hat?', 'too much? never', 'daahling', 'high spirits jaungi'],
       gym: ['one more rep!', 'hnnnggg', 'leg day. all four', 'do you even lift?', 'I can feel it. everywhere', 'gains, then grains', 'spot me!', 'new year, new cat', 'is it over?', 'protein? fish.', 'sweating like a dog', 'mirror selfie after this'],
       date: ['act normal', 'does my fur look okay?', 'two straws. bold', 'we\u2019re just friends. purr', 'she likes naps too!', 'don\u2019t embarrass me', 'shhh, I\u2019m on a date', 'I ordered the fish', 'give us a minute?', 'is this going well?', 'love is... sharing dessert'],
-      drunk: ['hic', 'I love you. no, I LOVE you', 'the floor is moving. rude', 'I\u2019m not drunk. you\u2019re drunk', 'who\u2019s driving? not me', 'I can still do the maths. 70 is a number', 'one more. for the road I\u2019m lying on', 'I\u2019m texting my ex-owner', 'why are there two of you?', 'I have never been more sober', 'water. bring me water', 'let\u2019s start a law firm'],
+      drunk: ['hic', 'I love you. no, I LOVE you', 'the floor is moving. rude', 'I\u2019m not drunk. you\u2019re drunk', 'who\u2019s driving? not me', 'I can still do the maths. 70 is a number', 'one more. for the road I\u2019m lying on', 'I\u2019m texting my ex-owner', 'why are there two of you?', 'I have never been more sober', 'water. bring me water', 'high spirits jaungi', 'camp burger khaana hai'],
       sick: ['achoo!', 'I have a cold', 'medicine tastes awful', 'soup, please', 'don\u2019t come close', 'is this a medical?', 'can I get a certificate?', 'sniffle', 'everything is spinning', 'blanket. more blanket', 'I\u2019ll be okay. rest helps'],
       loo: ['occupied!', 'do you MIND?', 'a little privacy?', 'knock first!', 'five more minutes in here', 'it\u2019s the only quiet place', 'good article, this', 'look away!', 'we\u2019re out of paper. nooo', 'don\u2019t judge me', 'this never happened']
     },
@@ -121,7 +121,7 @@
     planOver: ['glasses off', 'good planning', 'forgetting all of that', 'back to napping'],
     holiday: ['holiday!', 'finally', 'nap day', 'sunglasses on', 'no college? purrfect', 'beach? no? okay'],
     stroke: ['purrr', 'prrrrr', 'yes. there', 'don\u2019t stop', 'mmm', 'more, please', 'left a bit', 'purr purr', 'best human'],
-    sulk: ['hmph.', 'enough.', 'I\u2019m telling sir', 'nope. rolling over', 'personal space!', 'rude.', 'court is closed'],
+    sulk: ['hmph.', 'enough.', 'I\u2019m telling sir', 'nope. rolling over', 'personal space!', 'rude.'],
     butterfly: ['ooh', 'butterfly!', 'come back!', 'I could catch it. I won\u2019t', 'pretty'],
     firefly: ['tiny light!', 'ooh, sparkly', 'a star fell', 'follow it?'],
     whee: ['wheee', 'boing', 'whoa', 'again!', 'stretchy!'],
