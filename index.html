@@ -10,8 +10,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TallyKitten">
-<link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="icons/favicon-96.png" sizes="96x96">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta property="og:title" content="TallyKitten">
+<meta property="og:description" content="Track your college attendance, subject by subject. Works offline.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://altbeat0.github.io/tallykitten/">
+<meta property="og:image" content="https://altbeat0.github.io/tallykitten/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
@@ -20,7 +29,7 @@
 <div id="app">
 <main id="screen" tabindex="-1"><div id="page"><noscript>TallyKitten needs JavaScript turned on.</noscript></div></main>
 <div id="fade" aria-hidden="true"></div>
-<div id="cat" aria-hidden="true"><svg aria-hidden="true" viewBox="0 -16 390 108" fill="none" stroke="#5B4034" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<div id="cat" data-face="sleep" aria-hidden="true"><div id="say"></div><svg aria-hidden="true" viewBox="0 -16 390 108" fill="none" stroke="#5B4034" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
 <g class="tail"><path d="M322 104C352 98 374 82 373 56C372 36 352 30 345 42C341 50 347 57 354 54" stroke-width="19"></path><path d="M322 104C352 98 374 82 373 56C372 36 352 30 345 42C341 50 347 57 354 54" stroke="#FFF0D9" stroke-width="13.5"></path><path d="M345 43C341 50 347 57 354 54" stroke="#F6BE8E" stroke-width="13.5"></path></g>
 <defs><clipPath id="catbody"><path d="M88 104C98 62 138 40 186 37C212 35 226 39 246 32C292 17 338 46 342 104Z"></path></clipPath></defs>
 <g class="body"><path d="M88 104C98 62 138 40 186 37C212 35 226 39 246 32C292 17 338 46 342 104Z" fill="#FFF0D9"></path>
@@ -34,11 +43,16 @@
 <path d="M93 35L111 17C113 15 117 16 117 20L116 47C121 52 125 59 126 67C112 68 96 56 93 35Z" fill="#F6BE8E"></path>
 <path d="M47 27L48 40L57 36Z" fill="#F9CFC4" stroke="none"></path><path d="M110 26L110 40L101 36Z" fill="#F9CFC4" stroke="none"></path>
 <path d="M74 41v8M81 41v8" stroke-width="2.2"></path>
-<path class="asleep" d="M48 71q8 7 16 0M92 71q8 7 16 0"></path>
-<g class="awake" fill="#5B4034" stroke="none"><circle cx="56" cy="71" r="5.500"></circle><circle cx="100" cy="71" r="5.500"></circle><circle cx="58" cy="69" r="1.900" fill="#FFF"></circle><circle cx="102" cy="69" r="1.900" fill="#FFF"></circle></g>
+<path class="f sleep" d="M48 71q8 7 16 0M92 71q8 7 16 0"></path>
+<path class="f happy" d="M48 74q8 -9 16 0M92 74q8 -9 16 0"></path>
+<g class="f up"><g class="look" fill="#5B4034" stroke="none"><circle cx="56" cy="71" r="5.500"></circle><circle cx="100" cy="71" r="5.500"></circle><circle cx="58" cy="69" r="1.900" fill="#FFF"></circle><circle cx="102" cy="69" r="1.900" fill="#FFF"></circle></g></g>
+<g class="f peek"><path d="M48 71q8 7 16 0"></path><path d="M91 67h18" stroke-width="2.200"></path><circle cx="100" cy="72" r="5" fill="#5B4034" stroke="none"></circle><circle cx="98" cy="70.500" r="1.700" fill="#FFF" stroke="none"></circle></g>
+<g class="f shock"><circle cx="56" cy="70" r="8" fill="#FFF" stroke-width="2.200"></circle><circle cx="100" cy="70" r="8" fill="#FFF" stroke-width="2.200"></circle><circle cx="56" cy="70" r="3" fill="#5B4034" stroke="none"></circle><circle cx="100" cy="70" r="3" fill="#5B4034" stroke="none"></circle></g>
 <ellipse cx="48" cy="84" rx="7" ry="4" fill="#F9CFC4" stroke="none"></ellipse><ellipse cx="109" cy="84" rx="7" ry="4" fill="#F9CFC4" stroke="none"></ellipse>
 <path d="M74 78h8l-4 4.500z" fill="#5B4034"></path><path d="M78 83q-4 7-10 4M78 83q4 7 10 4" stroke-width="2.2"></path>
-<path d="M36 78L14 74M36 85L15 88M121 78L142 73M121 85L141 86" stroke-width="1.800"></path></g>
+<path d="M36 78L14 74M36 85L15 88M121 78L142 73M121 85L141 86" stroke-width="1.800"></path>
+<g class="wear specs" stroke="#4F8FAF" stroke-width="2.600"><circle cx="56" cy="71" r="12.500" fill="#FFFFFF" fill-opacity=".35"></circle><circle cx="100" cy="71" r="12.500" fill="#FFFFFF" fill-opacity=".35"></circle><path d="M68.500 69q9.500 -5 19 0M43.500 69l-9 -3M112.500 69l9 -3"></path></g>
+<g class="wear shades" stroke-width="2.200"><path d="M41 64h31q1 16 -14 16q-16 0 -17 -16ZM84 64h31q-1 16 -17 16q-15 0 -14 -16Z" fill="#4A352C"></path><path d="M72 65q6 -3 12 0M41 65l-8 -2M115 65l8 -2"></path><path d="M47 68l6 7M90 68l6 7" stroke="#FFFFFF" stroke-opacity=".55"></path></g></g>
 </svg></div>
 <nav id="tabs" aria-label="Main" hidden>
 <i class="pill" aria-hidden="true"></i>
@@ -52,6 +66,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="logic.js"></script>
 <script src="motion.js"></script>
+<script src="cat.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

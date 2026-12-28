@@ -89,13 +89,5 @@
     }, { passive: true });
   }
 
-  // The cat sleeps through everything, except a poke or a fully marked day.
-  let nap;
-  function wake(cat, ms) {
-    cat.classList.add('up');
-    move(cat.querySelector('.catface'), [{ transform: 'none' }, { transform: 'translateY(-5px) rotate(-3deg)' }, { transform: 'none' }], 480, SPRING);
-    clearTimeout(nap); nap = setTimeout(() => cat.classList.remove('up'), ms);
-  }
-
-  window.Motion = { enter, pop, rings, hide, pullToClose, bounce, swipe, wake };
+  window.Motion = { enter, pop, rings, hide, pullToClose, bounce, swipe, move, calm };
 })();

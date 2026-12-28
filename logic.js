@@ -30,7 +30,7 @@
   const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function fresh(today) {
-    return { v: 2, created: today, subjects: [], timetable: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }, days: {}, need: 70, min: 65, end: '', past: [] };
+    return { v: 2, created: today, subjects: [], timetable: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }, days: {}, need: 70, min: 65, end: '', backup: '', past: [] };
   }
 
   function addSubject(s, name, a0, t0) {
@@ -73,6 +73,23 @@
     else if (k < today && k >= start && list.length) info.kind = 'empty';
     else info.kind = 'blank';
     return info;
+  }
+
+  // Days before today that still have lectures to fill in, oldest first.
+  function gaps(s, today) {
+    const first = Object.keys(s.days).filter((k) => s.days[k].l).sort()[0], out = [];
+    for (let k = first && first < s.created ? first : s.created, i = 0; k < today && i < 400; k = addDays(k, 1), i++) {
+      const d = s.days[k] || {};
+      if (!d.h && lecturesFor(s, k).some((x) => !x.st)) out.push(k);
+    }
+    return out;
+  }
+
+  // Sets how many lectures of a subject a weekday usually has.
+  function setUsual(s, day, id, n) {
+    const row = s.timetable[day], had = row.filter((x) => x === id).length;
+    for (let i = had; i < Math.min(9, n); i++) { const at = row.lastIndexOf(id); if (at < 0) row.push(id); else row.splice(at, 0, id); }
+    for (let i = had; i > Math.max(0, n); i--) row.splice(row.lastIndexOf(id), 1);
   }
 
   function totals(s) {
@@ -174,6 +191,7 @@
     s.need = pc(raw.need, 70);
     s.min = Math.min(pc(raw.min, 65), s.need);
     s.end = isKey(raw.end) ? raw.end : '';
+    s.backup = isKey(raw.backup) ? raw.backup : '';
     if (Array.isArray(raw.past)) s.past = raw.past.slice(-20).filter((p) => p && isKey(p.from) && isKey(p.to)).map((p) => ({ from: p.from, to: p.to, a: num(p.a), t: num(p.t), rows: (Array.isArray(p.rows) ? p.rows : []).slice(0, 40).map((r) => ({ name: String((r && r.name) || '').slice(0, 40), a: num(r && r.a), t: num(r && r.t) })) }));
     return s;
   }
@@ -181,12 +199,12 @@
   function newSemester(s, today) {
     const st = stats(s), keys = Object.keys(s.days).filter((k) => s.days[k].l).sort();
     const n = fresh(today);
-    n.need = s.need; n.min = s.min; n.past = s.past.slice();
+    n.need = s.need; n.min = s.min; n.backup = s.backup; n.past = s.past.slice();
     if (st.overall.t) n.past.push({ from: keys[0] && keys[0] < s.created ? keys[0] : s.created, to: today, a: st.overall.a, t: st.overall.t, rows: st.subjects.map((x) => ({ name: x.name, a: x.a, t: x.t })) });
     return n;
   }
 
-  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, totals, stats, planCopy, planDays, remaining, missBySemesterEnd, clean, newSemester };
+  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, gaps, setUsual, totals, stats, planCopy, planDays, remaining, missBySemesterEnd, clean, newSemester };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TK = api;
 })(typeof self !== 'undefined' ? self : this);

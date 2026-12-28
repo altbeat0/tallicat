@@ -145,7 +145,7 @@ test('removing a subject clears it everywhere', () => {
 test('backups survive a round trip and junk is refused', () => {
   const { s, id } = make([['A', 3, 4], ['B']]);
   s.days[T] = { l: [{ s: id.A, u: id.B, st: 'no' }], med: true, at: 5 };
-  s.end = '2027-04-30';
+  s.end = '2027-04-30'; s.backup = '2027-01-10';
     assert.deepEqual(L.clean(JSON.parse(JSON.stringify(s)), T), s);
   for (const x of [null, 1, {}, { v: 1, subjects: [] }]) assert.equal(L.clean(x, T), null);
   const bad = L.clean({ v: 2, subjects: [{ id: '"><img>', name: 'x' }, { id: 'ok', name: 'y', a0: 5, t0: 2 }], days: { nope: {}, '2027-02-31': { h: 1 } } }, T);
@@ -165,4 +165,24 @@ test('a new semester keeps the old results', () => {
 test('dates use the phone clock', () => {
   assert.equal(L.key(new Date(2026, 11, 29, 1, 30)), '2026-12-29');
   assert.equal(L.addDays('2027-02-28', 1), '2027-03-01');
+});
+
+test('finds days that still need filling in', () => {
+  const { s, id } = make([['A'], ['B']]); // started Mon 4 Jan
+  const all = L.gaps(s, T);
+  assert.equal(all.length, 14); // 4 to 19 Jan without two Sundays
+  s.days['2027-01-04'] = { h: true };
+  s.days['2027-01-05'] = { l: [{ s: id.A, u: id.A, st: 'yes' }, { s: id.B, u: id.B, st: 'off' }] };
+  s.days['2027-01-06'] = { l: [{ s: id.A, u: id.A, st: 'yes' }, { s: id.B, u: id.B, st: '' }] };
+  assert.deepEqual(L.gaps(s, T).slice(0, 2), ['2027-01-06', '2027-01-07']);
+});
+
+test('a weekday can have no college, or two lectures of a subject', () => {
+  const { s, id } = make([['A'], ['B']]);
+  L.setUsual(s, 6, id.A, 0); L.setUsual(s, 6, id.B, 0);
+  assert.equal(L.dayInfo(s, '2027-01-16', T).kind, 'blank');
+  L.setUsual(s, 3, id.A, 2);
+  assert.deepEqual(s.timetable[3], [id.A, id.A, id.B]);
+  L.setUsual(s, 3, id.A, 1);
+  assert.deepEqual(s.timetable[3], [id.A, id.B]);
 });

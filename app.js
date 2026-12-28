@@ -1,7 +1,7 @@
 /* TallyKitten screens. The maths lives in logic.js. */
 (function () {
   'use strict';
-  const L = window.TK, M = window.Motion, STORE = 'tallykitten:v2', PLAN = 'tallykitten:plan';
+  const L = window.TK, M = window.Motion, Cat = window.Cat, STORE = 'tallykitten:v2', PLAN = 'tallykitten:plan';
   const $ = (id) => document.getElementById(id);
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -14,7 +14,7 @@
   let view = 'day', date = today, month = today.slice(0, 7), picked = today;
   let draft = { rows: Array.from({ length: 5 }, () => ({ name: '', a: '', t: '' })), mid: false };
   let plan = loadPlan(); // a scratch copy of S while planning ahead, otherwise null
-  let sheet = null, installEvent = null, fromCalendar = false;
+  let sheet = null, installEvent = null, fromCalendar = false, showTotals = false;
 
   /* ---------- saving ---------- */
   function load() {
@@ -83,7 +83,7 @@
   /* ---------- screens ---------- */
   function subjectRows(rows, mid, live) {
     return rows.map((r, i) => `<div class="edit"><div class="row">
-      <input class="grow" data-in="name" data-i="${i}" maxlength="40" autocomplete="off" autocapitalize="words" aria-label="Subject ${i + 1} name" placeholder="Subject ${i + 1}" value="${esc(r.name)}">
+      <input class="grow" data-in="name" data-i="${i}" maxlength="40" enterkeyhint="next" autocomplete="off" autocapitalize="words" aria-label="Subject ${i + 1} name" placeholder="Subject ${i + 1}" value="${esc(r.name)}">
       <button class="round" data-act="${live ? 'dropSubject' : 'dropRow'}" data-i="${i}" aria-label="Remove ${esc(r.name || 'subject ' + (i + 1))}">${icon.no}</button></div>
       ${mid ? `<div class="so"><span>So far attended</span><input type="number" inputmode="numeric" min="0" max="9999" data-in="a" data-i="${i}" aria-label="Lectures attended in ${esc(r.name || 'subject ' + (i + 1))}" value="${esc(r.a)}" placeholder="0"><span>of</span><input type="number" inputmode="numeric" min="0" max="9999" data-in="t" data-i="${i}" aria-label="Total lectures in ${esc(r.name || 'subject ' + (i + 1))}" value="${esc(r.t)}" placeholder="0"></div>` : ''}
     </div>`).join('');
@@ -110,6 +110,10 @@
   // For Sundays and other days with nothing usual on them.
   const fullDay = () => '<button class="btn" data-act="fullDay">Add one lecture of every subject</button>';
 
+  const holidayCard = (k) => `<div class="note blue holiday"><h2>Holiday</h2><p>Nothing is counted.</p><button class="btn" data-act="holiday" data-k="${k}">Not a holiday</button></div>`;
+  // Things people need now and then, kept out of the way of what they do every day.
+  const quietRow = (k, d, medical) => `<div class="quiet"><button data-act="extra">Extra lecture</button><button data-act="holiday" data-k="${k}">Holiday</button>${medical ? `<button data-act="medical" data-k="${k}" aria-pressed="${!!d.med}">${d.med ? 'Medical \u2713' : 'Medical'}</button>` : ''}${d.l ? '<button data-act="clear">Clear</button>' : ''}</div>`;
+
   function dayScreen() {
     const info = L.dayInfo(S, date, today), st = L.stats(S), list = L.lecturesFor(S, date), d = S.days[date] || {};
     const by = {}; st.subjects.forEach((x) => { by[x.id] = x; });
@@ -125,22 +129,28 @@
     const clock = when ? when.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + (L.key(when) === date ? '' : ' on ' + shortDate(L.key(when)).slice(0, -5)) : '';
     const status = d.h ? 'Saved as a holiday' : !list.length ? 'No usual lectures on ' + DAYS[L.weekday(date)] + 's' : !filled ? 'Not filled in yet' : info.left ? `${filled} of ${list.length} filled in` : `All filled in${clock ? ', ' + clock : ''}`;
     const rows = lectureRows(list, by);
+    const missed = L.gaps(S, today).filter((k) => k !== date), done = d.h || (list.length && !info.left);
+    const nudge = missed.length && (date === today || done) ? `<div class="note blue row"><span class="grow">${date === today ? `${plural(missed.length, 'earlier day')} not filled in` : `${plural(missed.length, 'day')} left to fill in`}</span><button class="btn pill" data-act="open" data-k="${missed[0]}">${date === today ? 'Fill in' : 'Next'}</button></div>` : '';
     const early = !d.h && date < S.created && S.subjects.some((x) => x.t0) ? `<p class="note">You entered totals when you started on ${shortDate(S.created)}. If they already include this day, don\u2019t add it again.</p>` : '';
     const some = info.left < list.length;
     return `<div class="head"><button class="round" data-act="go" data-v="-1" aria-label="Previous day">${icon.back}</button><h1>${longDate(date)}</h1><button class="round" data-act="go" data-v="1" aria-label="Next day" ${date >= today ? 'disabled' : ''}>${icon.next}</button></div>
       ${date !== today ? `<button class="link" data-act="${fromCalendar ? 'toCalendar' : 'now'}" style="align-self:center;margin:-10px 0 -8px">Back to ${fromCalendar ? 'calendar' : 'today'}</button>` : ''}
       ${top}
-      <div class="slide set"><div class="row"><p class="soft grow">${status}</p><button class="btn pill ${d.h ? 'on' : ''}" data-act="holiday" data-k="${date}" aria-pressed="${!!d.h}">Holiday</button></div>
+      <div class="slide set"><p class="soft">${status}</p>
       ${early}
-      ${d.h ? '<div class="note blue" style="padding:24px 18px;text-align:center;border-radius:20px"><h2>Holiday</h2><p style="font-size:16px">Nothing is counted. Tap Holiday again to undo.</p></div>' : `<div class="list">${rows}<button class="btn dash" data-act="extra">Extra lecture</button>${list.length ? '' : fullDay()}</div>
-      ${list.length ? `<div class="btns">${info.left ? `<button class="btn" data-act="fill" data-v="no">Missed ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attended ${some ? 'the rest' : 'all'}</button>` : '<button class="link" style="margin:auto" data-act="clear">Clear this day</button>'}</div>` : ''}`}</div>`;
+      ${d.h ? holidayCard(date) : `<div class="list">${rows}${list.length ? '' : fullDay()}</div>
+      ${list.length && info.left ? `<div class="btns"><button class="btn" data-act="fill" data-v="no">Missed ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attended ${some ? 'the rest' : 'all'}</button></div>` : ''}
+      ${quietRow(date, d, false)}`}
+      ${nudge}</div>`;
   }
 
   function calendarScreen() {
     const C = now(), P = planning();
     const [y, m] = month.split('-').map(Number), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
-    let cells = '<span></span>'.repeat(lead);
-    for (let n = 1; n <= len; n++) {
+    // Planning only needs the weeks still to come.
+    const from = P && month === today.slice(0, 7) ? Math.max(1, +today.slice(8) - (new Date(y, m - 1, +today.slice(8)).getDay() + 6) % 7) : 1;
+    let cells = from > 1 ? '' : '<span></span>'.repeat(lead);
+    for (let n = from; n <= len; n++) {
       const k = month + '-' + String(n).padStart(2, '0'), i = L.dayInfo(C, k, today), held = i.yes + i.no;
       let cls = '', sub = '', say = '';
       if (i.kind === 'holiday') { cls = 'off'; sub = 'off'; say = 'holiday'; }
@@ -154,8 +164,8 @@
       if (k === picked) cls += ' sel';
       cells += `<button class="day ${cls}" data-act="pick" data-k="${k}" aria-pressed="${k === picked}" aria-label="${longDate(k)}${say ? ', ' + say : ''}"><b>${n}</b><small>${sub}</small></button>`;
     }
-    return `<div class="head"><button class="round" data-act="month" data-v="-1" aria-label="Previous month">${icon.back}</button><h1>${MONTHS[m - 1]} ${y}</h1><button class="round" data-act="month" data-v="1" aria-label="Next month">${icon.next}</button></div>
-      <button class="switch" role="switch" aria-checked="${P}" data-act="togglePlan"><i></i><span>Plan ahead${P ? '<br><small class="soft">Turning this off clears the plan</small>' : ''}</span></button>
+    return `<div class="head"><button class="round" data-act="month" data-v="-1" aria-label="Previous month" ${P && month <= today.slice(0, 7) ? 'disabled' : ''}>${icon.back}</button><h1>${MONTHS[m - 1]} ${y}</h1><button class="round" data-act="month" data-v="1" aria-label="Next month">${icon.next}</button></div>
+      <button class="switch" role="switch" aria-checked="${P}" data-act="togglePlan"><i></i><span>Plan ahead</span></button>
       ${P ? planRings() : ''}
       <div class="week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       <div class="month ${P ? 'small' : ''}">${cells}</div>
@@ -209,13 +219,19 @@
     if (k <= today) return `<section class="card"><h2>${longDate(k)}</h2><p>Pick a day after today to plan it.</p></section>`;
     const some = i.left < list.length;
     return `<section class="set"><div class="head"><button class="round" data-act="planGo" data-v="-1" aria-label="Previous day" ${L.addDays(k, -1) <= today ? 'disabled' : ''}>${icon.back}</button><h2>${longDate(k)}</h2><button class="round" data-act="planGo" data-v="1" aria-label="Next day">${icon.next}</button></div>
-      <div class="slide set">${d.h ? '' : `${list.length && i.left ? `<div class="btns"><button class="btn" data-act="fill" data-v="no">Miss ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attend ${some ? 'the rest' : 'all'}</button></div>` : ''}
-      <div class="list">${lectureRows(list, by)}<button class="btn dash" data-act="extra">Extra lecture</button>${list.length ? '' : fullDay()}</div>`}
-      <div class="btns"><button class="btn ${d.h ? 'on' : ''}" data-act="holiday" data-k="${k}" aria-pressed="${!!d.h}">Holiday</button>${i.no && !d.h ? `<button class="btn ${d.med ? 'on' : ''}" data-act="medical" data-k="${k}" aria-pressed="${!!d.med}">Medical</button>` : ''}${d.l && !d.h ? '<button class="btn" data-act="clear">Clear day</button>' : ''}</div></div></section>`;
+      <div class="slide set">${d.h ? holidayCard(k) : `${list.length && i.left ? `<div class="btns"><button class="btn" data-act="fill" data-v="no">Miss ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attend ${some ? 'the rest' : 'all'}</button></div>` : ''}
+      <div class="list">${lectureRows(list, by)}${list.length ? '' : fullDay()}</div>
+      ${quietRow(k, d, i.no > 0)}`}</div></section>`;
+  }
+
+  function backupNote() {
+    const n = Object.values(S.days).filter((d) => d.l).length;
+    if (n < 10 || (S.backup && L.addDays(S.backup, 30) > today)) return '';
+    return `<div class="note blue row"><span class="grow">${S.backup ? 'Your last backup was over a month ago.' : 'Your attendance is only saved on this phone.'}</span><button class="btn pill" data-act="backup">Back up</button></div>`;
   }
 
   function subjectsScreen() {
-    const st = L.stats(S), v = st.verdict, left = L.remaining(S, today), o = st.overall;
+    const st = L.stats(S), v = st.verdict, o = st.overall;
     const x = v.id && st.subjects.find((y) => y.id === v.id);
     const title = { none: 'Nothing counted yet', safe: 'Every subject is safe', many: `${v.n} subjects are under ${S.need}%` }[v.code] || `One subject is under ${S.need}%`;
     const note = {
@@ -225,23 +241,20 @@
       possible: x && (x.m ? `<b>Medical possible, but not enough yet.</b> Your medical days take this to ${x.mpct}%.` : '<b>Medical possible.</b> Mark the days you have a certificate for on the calendar. The principal decides.'),
       covered: x && `<b>Medical could cover this.</b> It takes you to ${x.mpct}%. The principal decides.`
     }[v.code] || '';
-    const semester = (y) => {
-      if (!left || !left[y.id]) return '';
-      const n = L.missBySemesterEnd(y.a, y.t, left[y.id], S.need);
-      return `<small>${`About ${left[y.id]} left, ${n ? 'can miss ' + n : 'attend all'}`}</small>`;
-    };
     const count = (y) => (y.t ? `${y.a} of ${y.t}, ${y.exact}` : 'No lectures yet') + (y.m ? `<br>${y.mpct}% with medicals` : '');
     const big = st.sorted.filter((y) => y.t && !y.ok), rest = st.sorted.filter((y) => !y.t || y.ok);
     return `<div class="row">${ring(o, 90, 23)}<div class="grow"><h1 style="font-size:20px">${title}</h1><p class="soft">${o.t ? `Overall, exactly ${o.exact}` : 'Mark some lectures first'}${o.m ? `<br>${o.mpct}% with medicals` : ''}</p></div><button class="round" style="align-self:flex-start" data-act="settings" aria-label="Settings">${icon.gear}</button></div>
       ${note && v.code === 'many' ? `<p class="note">${note}</p>` : ''}
-      ${big.map((y) => `<section class="card set" style="border-color:${y.pct >= S.min ? '#F5CF94' : 'var(--red)'}"><div class="row">${ring(y, 74, 19)}<div class="grow"><h2>${esc(y.name)}</h2><p>Attend the next ${y.attend === 1 ? 'one' : y.attend} to reach ${S.need}%</p><p class="soft">${count(y)}</p>${semester(y)}</div></div>${note && v.code !== 'many' ? `<p class="note">${note}</p>` : ''}</section>`).join('')}
-      <div class="grid">${rest.map((y) => `<section class="card sub">${ring(y, 66, 17)}<b>${esc(y.name)}</b><span class="t">${advice(y)}</span><small>${count(y)}</small>${semester(y)}</section>`).join('')}</div>`;
+      ${big.map((y) => `<section class="card set" style="border-color:${y.pct >= S.min ? '#F5CF94' : 'var(--red)'}"><div class="row">${ring(y, 74, 19)}<div class="grow"><h2>${esc(y.name)}</h2><p>Attend the next ${y.attend === 1 ? 'one' : y.attend} to reach ${S.need}%</p><p class="soft">${count(y)}</p></div><button class="round" data-act="subject" data-k="${y.id}" aria-label="More about ${esc(y.name)}">${icon.next}</button></div>${note && v.code !== 'many' ? `<p class="note">${note}</p>` : ''}</section>`).join('')}
+      <div class="grid">${rest.map((y) => `<button class="card sub" data-act="subject" data-k="${y.id}">${ring(y, 66, 17)}<b>${esc(y.name)}</b><span class="t">${advice(y)}</span><small>${y.t ? `${y.a} of ${y.t}, ${y.exact}` : 'No lectures yet'}</small></button>`).join('')}</div>
+      ${backupNote()}`;
   }
 
   function settingsScreen() {
     return `<div class="head"><button class="round" data-act="tab" data-v="subjects" aria-label="Back">${icon.back}</button><h1>Settings</h1><span style="width:44px"></span></div>
       ${installCard()}
-      <section class="card set"><h2>Subjects</h2><p class="soft">\u201cSo far\u201d is what you attended before you started using the app on ${shortDate(S.created)}.</p>${subjectRows(S.subjects.map((x) => ({ name: x.name, a: x.a0 || '', t: x.t0 || '' })), true, true)}<button class="btn dash" data-act="addSubject">Add a subject</button></section>
+      <section class="card set"><h2>Subjects</h2>${subjectRows(S.subjects.map((x) => ({ name: x.name, a: x.a0 || '', t: x.t0 || '' })), showTotals, true)}<button class="btn dash" data-act="addSubject">Add a subject</button><button class="switch" role="switch" aria-checked="${showTotals}" data-act="totals"><i></i><span>Edit totals from before ${shortDate(S.created)}</span></button></section>
+      <section class="card set"><h2>Usual week</h2><p class="soft">How many lectures each day normally has. Tap a day to change it.</p><div class="week7">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="chip day7 ${S.timetable[d].length ? '' : 'none'}" data-act="weekday" data-v="${d}" aria-label="${DAYS[d]}, ${plural(S.timetable[d].length, 'lecture')}"><span>${DAYS[d].slice(0, 3)}</span><b>${S.timetable[d].length || 'off'}</b></button>`).join('')}</div></section>
       <section class="card set"><h2>Attendance rule</h2>
         <label class="field"><span>Needed in every subject (%)</span><input type="number" inputmode="numeric" min="1" max="99" data-in="need" value="${S.need}"></label>
         <label class="field"><span>Lowest a medical can cover (%)</span><input type="number" inputmode="numeric" min="1" max="99" data-in="min" value="${S.min}"></label></section>
@@ -249,7 +262,7 @@
         <label class="field"><span>Last day, if you know it</span><input type="date" data-in="end" value="${S.end}"></label>
         <button class="btn" data-act="newSemester">Start a new semester</button>
         ${S.past.slice().reverse().map((p) => `<details><summary>${shortDate(p.from)} to ${shortDate(p.to)}: ${L.round(p.a, p.t)}%</summary>${p.rows.map((r) => `<p class="soft">${esc(r.name)}: ${r.a} of ${r.t}${r.t ? ', ' + L.exact(r.a, r.t) : ''}</p>`).join('')}</details>`).join('')}</section>
-      <section class="card set"><h2>Backup</h2><p class="soft">Your attendance is only saved on this phone. Keep a backup in case you lose it or change phones.</p><div class="btns"><button class="btn main" data-act="backup">Save a backup</button><button class="btn" data-act="restore">Restore</button></div></section>
+      <section class="card set"><h2>Backup</h2><p class="soft">Your attendance is only saved on this phone. Keep a backup in case you lose it or change phones.${S.backup ? ` Last backup: ${shortDate(S.backup)}.` : ''}</p><div class="btns"><button class="btn main" data-act="backup">Save a backup</button><button class="btn" data-act="restore">Restore</button></div></section>
       <button class="btn warn" data-act="reset">Delete everything</button>
       <p class="soft" style="text-align:center">developed by @umr.salim</p>`;
   }
@@ -263,6 +276,8 @@
     $('tabs').hidden = isSetup;
     $('app').classList.toggle('setup', isSetup);
     page.classList.toggle('planning', planning());
+    const shown = S.subjects.length && (view === 'day' ? S.days[date] : view === 'calendar' ? now().days[picked] : S.days[today]);
+    Cat.wear(shown && shown.h ? 'shades' : planning() ? 'specs' : '');
     $('tabs').style.setProperty('--at', { day: 0, calendar: 1 }[view] ?? 2);
     for (const b of $('tabs').querySelectorAll('button')) {
       if (b.dataset.v === view || (view === 'settings' && b.dataset.v === 'subjects')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -320,9 +335,26 @@
     if (d[name]) delete d[name]; else d[name] = true;
     L.tidy(C, k); save(); render();
   }
-  // The cat looks up when today is completely filled in.
-  function cheer() {
-    if (view === 'day' && date === today && L.dayInfo(S, today, today).left === 0) M.wake($('cat'), 1800);
+  // The cat notices what matters most: a subject falling under or coming back, then a finished day.
+  function react(before, v) {
+    const after = L.stats(now()), was = {};
+    before.subjects.forEach((x) => { was[x.id] = x; });
+    const fell = after.subjects.find((x) => x.t > 3 && !x.ok && was[x.id].ok && was[x.id].t), rose = after.subjects.find((x) => x.ok && was[x.id].t && !was[x.id].ok);
+    if (fell) return Cat.worried(`${fell.name} is under ${S.need}%!`);
+    if (rose) return Cat.relieved(`${rose.name} is back to ${S.need}%`);
+    if (v && view === 'day' && date === today && L.dayInfo(S, today, today).left === 0) return Cat.done();
+    if (v === 'yes') Cat.attended(); else if (v === 'no') Cat.missed();
+  }
+  // What the cat says when poked. Useful first, silly after.
+  function catLines() {
+    if (!S.subjects.length) return ['mrrp?', 'type your subjects', '5 more minutes'];
+    const st = L.stats(now()), low = st.lowest, i = L.dayInfo(S, today, today), out = [];
+    if (planning()) out.push(low && !low.ok ? low.name + ' needs more' : 'I like this plan');
+    else {
+      if (i.kind !== 'holiday' && i.total && i.left) out.push('mark today?');
+      if (low) out.push(!low.ok ? low.name + ' needs you' : low.miss ? 'you can nap a bit' : 'don\u2019t skip ' + low.name);
+    }
+    return out.concat(['mrrp?', '5 more minutes', 'pet me instead']);
   }
   function startPlan() {
     plan = L.planCopy(S, null, today);
@@ -331,6 +363,22 @@
     save();
   }
 
+  // Everything about one subject, including which days were missed.
+  function drawSubject() {
+    const x = L.stats(S).subjects.find((y) => y.id === sheet.subject), left = (L.remaining(S, today) || {})[x.id];
+    const missed = Object.keys(S.days).filter((k) => !S.days[k].h && (S.days[k].l || []).some((l) => l.s === x.id && l.st === 'no')).sort().reverse();
+    const line = (a, b) => `<div class="field"><span>${a}</span><b>${b}</b></div>`;
+    $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div><div class="row">${ring({ ...x, id: x.id + '-sheet' }, 74, 19)}<div class="grow"><h2>${esc(x.name)}</h2><p>${advice(x)}</p></div><button class="round" data-act="closeSheet" aria-label="Close">${icon.no}</button></div>
+      <div class="lines">${line('Attended', `${x.a} of ${x.t}`)}${x.t ? line('Exactly', x.exact) : ''}${x.m ? line('With medicals', x.mpct + '%') : ''}${left ? line('Left this semester', 'about ' + left) + line('Of those, can miss', L.missBySemesterEnd(x.a, x.t, left, S.need)) : ''}</div>
+      ${missed.length ? `<h2>Missed</h2><div class="chips">${missed.map((k) => `<button class="chip small" data-act="openFromSheet" data-k="${k}">${longDate(k).slice(0, -(MONTHS[L.parse(k).getMonth()].length - 3) || undefined)}${S.days[k].med ? ' (medical)' : ''}</button>`).join('')}</div>` : ''}`;
+  }
+  function drawWeekday() {
+    const d = sheet.weekday, row = S.timetable[d];
+    $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div><div class="field"><h2>Usual ${DAYS[d]}</h2><button class="round" data-act="closeSheet" aria-label="Close">${icon.no}</button></div>
+      <div class="set">${S.subjects.map((x) => { const n = row.filter((id) => id === x.id).length; return `<div class="row"><b class="grow" style="overflow-wrap:anywhere">${esc(x.name)}</b><button class="round" data-act="usual" data-k="${x.id}" data-v="-1" ${n ? '' : 'disabled'} aria-label="One fewer ${esc(x.name)}">\u2212</button><b class="count" aria-live="polite">${n}</b><button class="round" data-act="usual" data-k="${x.id}" data-v="1" aria-label="One more ${esc(x.name)}">+</button></div>`; }).join('')}</div>
+      <div class="btns"><button class="btn" data-act="usualNone" ${row.length ? '' : 'disabled'}>No college</button><button class="btn" data-act="usualAll">Copy to Mon\u2013Sat</button></div>
+      <p class="soft">Days you\u2019ve already filled in don\u2019t change.</p>`;
+  }
   function drawSheet() {
     const list = L.lecturesFor(now(), onDay()), x = sheet.i === null ? null : list[sheet.i], wd = DAYS[L.weekday(onDay())];
     $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div><div class="field"><h2>${x ? 'Who took lecture ' + (sheet.i + 1) + '?' : 'Which subject was it?'}</h2><button class="round" data-act="closeSheet" aria-label="Close">${icon.no}</button></div>
@@ -348,14 +396,16 @@
   /* ---------- backup ---------- */
   async function backup() {
     const name = 'TallyKitten backup ' + today + '.json';
-    const file = new File([JSON.stringify(S)], name, { type: 'application/json' });
+    const file = new File([JSON.stringify({ ...S, backup: today })], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] }) && (iOS || /Android/.test(navigator.userAgent))) {
-      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      try { await navigator.share({ files: [file] }); return backedUp(); } catch (e) { if (e.name === 'AbortError') return; }
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    backedUp();
   }
+  function backedUp() { S.backup = today; save(); render(); toast('Backup saved'); }
   function restore() {
     const f = document.createElement('input');
     f.type = 'file'; f.accept = '.json,application/json'; f.hidden = true;
@@ -382,20 +432,24 @@
     go(b) { const k = L.addDays(date, +b.dataset.v); if (k <= today) { date = k; render(false, { what: '.slide', x: +b.dataset.v * 30 }); $('screen').scrollTop = 0; } },
     now() { date = today; fromCalendar = false; render(true); },
     mark(b) {
-      const { i, v } = b.dataset;
-      change(onDay(), (d) => { const x = d.l[+i]; x.st = x.st === v ? '' : v; });
+      const { i, v } = b.dataset, before = L.stats(now());
+      let on = false;
+      change(onDay(), (d) => { const x = d.l[+i]; x.st = x.st === v ? '' : v; on = x.st === v && !!v; });
       M.pop([...$('page').querySelectorAll(`.tick[data-i="${i}"][data-v="${v}"]`)]);
-      cheer();
+      react(before, on ? v : '');
     },
     fill(b) {
-      const v = b.dataset.v, before = L.lecturesFor(now(), onDay()).map((x) => x.st);
+      const v = b.dataset.v, was = L.lecturesFor(now(), onDay()).map((x) => x.st), before = L.stats(now());
       change(onDay(), (d) => d.l.forEach((x) => { if (!x.st) x.st = v; }));
-      M.pop([...$('page').querySelectorAll(`.tick[data-v="${v}"]`)].filter((t) => !before[+t.dataset.i]));
-      cheer();
+      M.pop([...$('page').querySelectorAll(`.tick[data-v="${v}"]`)].filter((t) => !was[+t.dataset.i]));
+      react(before, v);
     },
     clear() {
       const C = now(), k = onDay(), d = C.days[k];
-      if (d) { delete d.l; delete d.at; delete d.med; L.tidy(C, k); save(); render(); }
+      if (!d) return;
+      const old = JSON.stringify(d), v = view;
+      delete d.l; delete d.at; delete d.med; L.tidy(C, k); save(); render();
+      toast('Day cleared', () => { if (view !== v) return; now().days[k] = JSON.parse(old); save(); render(); });
     },
     fullDay() { change(onDay(), (d) => { d.l = S.subjects.map((x) => ({ s: x.id, u: null, st: '' })); }); },
     holiday(b) { flag(b.dataset.k, 'h'); },
@@ -408,10 +462,21 @@
     },
     planThis(b) { picked = b.dataset.k; startPlan(); render(); },
     planGo(b) { const k = L.addDays(picked, +b.dataset.v); if (k > today) { picked = k; month = k.slice(0, 7); render(false, { what: '.slide', x: +b.dataset.v * 30 }); } },
-    open(b) { date = b.dataset.k; view = 'day'; fromCalendar = true; render(true, { x: -26 }); },
+    open(b) { date = b.dataset.k; fromCalendar = view === 'calendar'; view = 'day'; render(true, { x: -26 }); },
     pick(b) { const x = b.dataset.k < picked ? -1 : 1, same = picked === b.dataset.k; picked = b.dataset.k; render(false, same ? null : { what: '.slide', x: x * 18 }); },
     month(b) { const [y, m] = month.split('-').map(Number); month = L.key(new Date(y, m - 1 + +b.dataset.v, 1, 12)).slice(0, 7); render(false, { what: '.month', x: +b.dataset.v * 30 }); },
     thisMonth() { month = today.slice(0, 7); picked = today; render(); },
+    subject(b) { sheet = { subject: b.dataset.k }; $('sheet').style.transform = ''; drawSubject(); $('sheet').showModal(); M.rings($('sheet')); },
+    openFromSheet(b) { M.hide($('sheet')); acts.open(b); },
+    totals() { showTotals = !showTotals; render(); },
+    weekday(b) { sheet = { weekday: +b.dataset.v }; $('sheet').style.transform = ''; drawWeekday(); $('sheet').showModal(); },
+    usual(b) {
+      const { k, v } = b.dataset, d = sheet.weekday;
+      L.setUsual(S, d, k, S.timetable[d].filter((x) => x === k).length + +v); save(); drawWeekday(); render();
+      const again = $('sheet').querySelector(`[data-act=usual][data-k="${k}"][data-v="${v}"]`); if (again && !again.disabled) again.focus();
+    },
+    usualNone() { S.timetable[sheet.weekday] = []; save(); drawWeekday(); render(); },
+    usualAll() { for (let d = 1; d <= 6; d++) S.timetable[d] = S.timetable[sheet.weekday].slice(); save(); M.hide($('sheet')); render(); toast('Copied to Monday to Saturday'); },
     lecture(b) { openSheet(+b.dataset.i); },
     extra() { openSheet(null); },
     every() { sheet.every = !sheet.every; drawSheet(); $('sheet').querySelector('.switch').focus(); },
@@ -466,13 +531,13 @@
     if (b && !b.disabled) acts[b.dataset.act](b);
   });
   $('screen').addEventListener('scroll', edge, { passive: true });
-  $('cat').addEventListener('click', () => M.wake($('cat'), 2200));
+  Cat.init($('cat'), catLines);
   M.pullToClose($('sheet'));
   M.bounce($('screen'), $('page'), iOS);
   M.swipe($('screen'), (d) => {
     const b = { dataset: { v: String(d) } };
     if (!S.subjects.length) return;
-    if (view === 'day') acts.go(b); else if (view === 'calendar') acts.month(b);
+    if (view === 'day') acts.go(b); else if (view === 'calendar' && !(planning() && d < 0 && month <= today.slice(0, 7))) acts.month(b);
   });
   $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) M.hide($('sheet')); });
 
@@ -480,6 +545,12 @@
   document.addEventListener('input', (e) => {
     const f = e.target.dataset && e.target.dataset.in;
     if (f && !S.subjects.length && draft.rows[+e.target.dataset.i]) draft.rows[+e.target.dataset.i][f] = e.target.value;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.dataset || !e.target.dataset.in) return;
+    e.preventDefault();
+    const all = [...$('page').querySelectorAll('[data-in]')], next = all[all.indexOf(e.target) + 1];
+    if (next && next.type !== 'date') next.focus(); else e.target.blur();
   });
   document.addEventListener('change', (e) => {
     const el = e.target, f = el.dataset && el.dataset.in;
@@ -495,7 +566,7 @@
       if (f === 'name') { x.name = el.value.trim() || x.name; el.value = x.name; }
       if (f === 'a') { x.a0 = n; if (x.t0 < n) x.t0 = n; }
       if (f === 't') { x.t0 = n; if (x.a0 > n) x.a0 = n; }
-      if (f !== 'name') { box('a').value = x.a0 || ''; box('t').value = x.t0 || ''; }
+      if (f !== 'name' && box('a')) { box('a').value = x.a0 || ''; box('t').value = x.t0 || ''; }
     }
     save();
   });
@@ -505,6 +576,7 @@
     const k = L.key(new Date());
     if (k === today) return;
     const was = today; today = k;
+    if ($('sheet').open) $('sheet').close();
     if (plan) plan = L.planCopy(S, L.planDays(plan, today), today);
     if (date === was) date = k;
     if (picked === was) { picked = k; month = k.slice(0, 7); }
