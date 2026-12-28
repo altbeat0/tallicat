@@ -1,0 +1,48 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const T = require('../lines.js');
+const all = [];
+(function walk(x, path) { if (typeof x === 'string') all.push([x, path]); else for (const k of Object.keys(x)) walk(x[k], path ? path + '.' + k : k); })(T.LINES, '');
+
+test('every line fits the bubble and is said only once in its list', () => {
+  const seen = new Set();
+  for (const [line, path] of all) {
+    assert.ok(line.trim() === line && line.length > 0 && line.length <= 42, `${path}: ${line}`);
+    const k = path.replace(/\.\d+$/, '') + '|' + line;
+    assert.ok(!seen.has(k), `twice in ${path}: ${line}`); seen.add(k);
+  }
+});
+
+test('blanks only appear in lists that fill them', () => {
+  const name = /^(low|edge|planBad|fell|rose)\./, n = /^(streak|gaps|end|doneStreak|back)\./;
+  for (const [line, path] of all) {
+    if (line.includes('{name}')) assert.match(path, name, line);
+    if (line.includes('{n}')) assert.match(path, n, line);
+  }
+});
+
+test('there is something to say at every hour of the year', () => {
+  for (let d = 0; d < 366; d++) for (const h of [0, 4, 8, 11, 14, 16, 19, 23]) {
+    const at = new Date(2028, 0, 1 + d, h);
+    for (const off of [true, false]) assert.ok(T.small(at, off));
+    assert.ok(T.hello(at));
+  }
+});
+
+test('nothing repeats until the list runs out', () => {
+  const list = ['a', 'b', 'c', 'd', 'e'];
+  assert.equal(new Set(Array.from({ length: 5 }, () => T.draw(list))).size, 5);
+});
+
+test('every scene has lines, a face and a place in the day', () => {
+  const { SCENES, options } = require('../scenes.js');
+  assert.deepEqual(Object.keys(SCENES).sort(), Object.keys(T.LINES.scene).sort());
+  const seen = new Set();
+  for (let d = 0; d < 366; d++) for (let h = 0; h < 24; h++) for (const off of [true, false]) {
+    const o = options(new Date(2028, 0, 1 + d, h), off);
+    assert.ok(Object.keys(o).length); Object.keys(o).forEach((k) => seen.add(k));
+  }
+  for (const k of Object.keys(SCENES)) assert.ok(seen.has(k), k);
+  const at = (h) => Object.keys(options(new Date(2028, 4, 10, h), false));
+  assert.deepEqual([at(8), at(12), at(15)], [['sleepy'], ['hungry'], ['fat']]);
+});

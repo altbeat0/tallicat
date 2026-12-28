@@ -1,16 +1,15 @@
 /* The cat. It sleeps on the tab bar and reacts to people and to their attendance.
-   Faces: sleep, up, happy, peek (one eye open), shock.
-   Positions change with the time of day: stretch, loaf, lie, belly, curl. */
+   Asleep it stretches, loafs, lies down, rolls belly up or curls up. Awake it is busy with a scene from scenes.js. */
 (function () {
   'use strict';
-  const M = window.Motion;
+  const M = window.Motion, T = window.CatTalk, talk = (k, fill) => T.draw(T.LINES[k], fill), X = window.CatScenes;
   let el, bubble, nap, hush, wants = () => [], pokes = 0, lastPoke = 0, calmCat = () => false, dayOff = () => false, moved = 0, sulk = 0;
-  const $ = (q) => el.querySelector(q), tail = () => $(`[data-p="${el.dataset.pose}"] .tail`);
+  const $ = (q) => el.querySelector(q), tail = () => $(`[data-p="${el.dataset.pose}"] .tail, #sceneBack .tail`);
 
   function feel(face, ms) {
     el.dataset.face = face;
     clearTimeout(nap);
-    if (face !== 'sleep') nap = setTimeout(() => { el.dataset.face = 'sleep'; }, ms || 1600);
+    if (face !== el.dataset.rest) nap = setTimeout(() => { el.dataset.face = el.dataset.rest; }, ms || 1600);
   }
   function say(text, ms) {
     bubble.textContent = text;
@@ -33,40 +32,51 @@
     }
   }
 
-  /* ---------- where it sleeps ---------- */
-  function poseFor(d) {
-    const h = d.getHours();
-    if (h < 5 || h >= 22) return 'curl';
-    if (h < 8) return 'stretch';
-    if (dayOff()) return 'belly';
-    return h < 12 ? 'loaf' : h < 16 ? 'lie' : h < 20 ? 'belly' : 'loaf';
+  /* ---------- what it's doing ---------- */
+  const SCENE = 'tallykitten:scene';
+  const doing = () => (X.SCENES[el.dataset.pose] ? el.dataset.pose : '');
+  function choose(d) {
+    const o = X.options(d, dayOff());
+    let old = el.dataset.pose; try { old = localStorage.getItem(SCENE) || old; } catch (e) { /* fine */ }
+    if (Object.keys(o).length > 1) delete o[old];   // something new each time, when there's a choice
+    let n = Math.random() * Object.values(o).reduce((a, b) => a + b, 0);
+    const p = Object.keys(o).find((k) => (n -= o[k]) < 0) || Object.keys(o)[0];
+    try { localStorage.setItem(SCENE, p); } catch (e) { /* fine */ }
+    return p;
+  }
+  function put(p) {
+    const s = X.SCENES[p];
+    $('#sceneBack').innerHTML = s ? s.back : ''; $('#sceneFront').innerHTML = s ? s.front : '';
+    el.dataset.pose = p; el.dataset.rig = s ? s.rig || 'sit' : 'nap';
+    el.dataset.rest = s ? s.face : 'sleep';
+    clearTimeout(nap); el.dataset.face = el.dataset.rest;
   }
   function pose(p) {
     if (el.dataset.pose === p) return;
-    const down = M.move($('svg'), [{ transform: 'none' }, { transform: 'translateY(38%) scaleY(.7)' }], 150, 'ease-in');
-    if (!down) { el.dataset.pose = p; return; }
-    down.finished.then(() => {
-      el.dataset.pose = p;
-      M.move($('svg'), [{ transform: 'translateY(38%) scaleY(.7)' }, { transform: 'none' }], 380, 'cubic-bezier(.3, 1.5, .5, 1)');
-    });
+    const down = M.move($('svg'), [{ transform: 'none' }, { transform: 'translateY(60%) scaleY(.6)' }], 170, 'ease-in');
+    if (!down) return put(p);
+    down.finished.then(() => { put(p); M.move($('svg'), [{ transform: 'translateY(60%) scaleY(.6)' }, { transform: 'none' }], 400, 'cubic-bezier(.3, 1.5, .5, 1)'); });
   }
-  function settle(first) {
-    const d = new Date(), p = poseFor(d);
-    el.classList.toggle('night', d.getHours() < 5 || d.getHours() >= 22);
-    if (Date.now() - moved < 300000) return;   // it was disturbed and picked its own spot
-    if (first) el.dataset.pose = p; else pose(p);
+  let hour = -1, since = 0;
+  function settle(fresh) {
+    const d = new Date(), h = d.getHours(), t = Date.now();
+    el.classList.toggle('night', h < 5 || h >= 22);
+    if (fresh !== true && ((t - moved < 180000) || (h === hour && t - since < 200000 && fresh !== 'new'))) return;
+    const first = hour < 0; hour = h; since = t;
+    if (first) { const asked = (/[?&]cat=(\w+)/.exec(location.search) || [])[1]; put(X.SCENES[asked] || ['curl', 'loaf', 'lie', 'belly', 'stretch'].includes(asked) ? asked : choose(d)); if (asked) moved = t + 6e5; } else pose(choose(d));
   }
-  function rollOver() {
-    const all = ['lie', 'loaf', 'belly', 'curl'], next = all[(all.indexOf(el.dataset.pose) + 1) % all.length];
-    moved = Date.now(); pose(next);
-  }
+  function rollOver() { moved = Date.now(); pose(choose(new Date())); }
 
   /* ---------- things it does by itself ---------- */
-  const busy = () => document.hidden || document.querySelector('dialog[open]') || el.dataset.face !== 'sleep' || calmCat();
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const busy = () => document.hidden || document.querySelector('dialog[open]') || el.dataset.face !== el.dataset.rest || calmCat();
+  const readable = (text) => Math.max(1900, 1100 + text.length * 55);
+  // Half dreams, half remarks about the time of day.
   function sleepTalk() {
-    if (!busy()) { say(pick(['mmm... fish', 'zzz... present, sir...', 'five more minutes...', '...proxy...', '*snore*', 'no... not a Saturday lecture...']), 2300); if (Math.random() < .5) flick(); }
-    setTimeout(sleepTalk, 55000 + Math.random() * 50000);
+    if (!busy()) {
+      const t = doing() && Math.random() < .65 ? T.draw(T.LINES.scene[doing()]) : doing() || Math.random() < .5 ? T.small(new Date(), dayOff()) : talk(el.classList.contains('night') && Math.random() < .5 ? 'nightDream' : 'dream');
+      say(t, readable(t)); if (Math.random() < .5) flick();
+    }
+    setTimeout(sleepTalk, 32000 + Math.random() * 30000);
   }
   // A butterfly by day, a firefly by night. The cat watches it go by.
   function visitor() {
@@ -77,7 +87,7 @@
       el.append(v);
       const w = el.clientWidth + 40, steps = 9;
       const a = M.move(v, Array.from({ length: steps }, (_, i) => ({ transform: `translate(${(left ? i : steps - 1 - i) * w / (steps - 1) - 30}px, ${-14 - 20 * Math.sin(i * 1.9) - (i % 2) * 9}px)` })), 8500, 'linear');
-      feel('up', 8200);
+      feel('up', 8200); setTimeout(() => say(talk(night ? 'firefly' : 'butterfly')), 2500);
       const watch = setInterval(() => { const p = a.effect.getComputedTiming().progress; if (p === null) return clearInterval(watch); look((left ? p : 1 - p) * 2 - 1, -0.5); }, 200);
       a.onfinish = () => { v.remove(); clearInterval(watch); look(0, 0); };
     }
@@ -86,25 +96,29 @@
   function look(x, y) { const flip = el.dataset.pose === 'belly' ? -1 : 1; $('.look').style.transform = `translate(${(x * 4 * flip).toFixed(1)}px, ${(y * 3 * flip).toFixed(1)}px)`; }
   function greet() {
     if (busy()) return;
-    const h = new Date().getHours();
-    feel('up', 2600); hop(5); say(h < 5 ? 'still awake?' : h < 12 ? 'morning!' : h < 17 ? 'oh, hello' : h < 22 ? 'evening!' : 'go to sleep', 2400);
+    // Remembers when it last saw you, on this phone only.
+    const t = Date.now(); let seen = 0;
+    try { seen = +localStorage.getItem('tallykitten:seen') || 0; localStorage.setItem('tallykitten:seen', t); } catch (e) { /* then it just says hello */ }
+    const days = Math.floor((t - seen) / 864e5);
+    const text = seen && days >= 3 ? talk('back', { n: days }) : seen && t - seen < 1200000 && Math.random() < .5 ? talk('again') : doing() && Math.random() < .5 ? T.draw(T.LINES.scene[doing()]) : T.hello(new Date());
+    feel('up', 2900); hop(5); say(text, readable(text));
   }
 
   function poke() {
     const t = Date.now();
     if (t < sulk) return;
     pokes = t - lastPoke < 2500 ? pokes + 1 : 1; lastPoke = t;
-    if (pokes >= 6) { pokes = 0; sulk = t + 2500; feel('sleep'); say('hmph.'); rollOver(); return; }
-    const lines = wants();
-    poke.n = (poke.n || 0) + 1;
-    feel('up', 2600); hop(6); say(lines[(poke.n - 1) % lines.length], 2400);
+    if (pokes >= 6) { pokes = 0; sulk = t + 2500; feel(el.dataset.rest); say(talk('sulk')); rollOver(); return; }
+    // Useful things first, then every other poke is just chat.
+    const facts = wants(), turn = poke.n = (poke.n || 0) + 1, text = facts.length && turn % 2 ? facts[((turn - 1) / 2) % facts.length] : doing() && Math.random() < .6 ? T.draw(T.LINES.scene[doing()]) : T.small(new Date(), dayOff());
+    feel('up', readable(text) + 200); hop(6); say(text, readable(text));
   }
-  function purr() { feel('happy', 1900); say('purrr', 1700); hearts(2); if (navigator.vibrate) navigator.vibrate([12, 40, 12, 40, 12]); }
+  function purr() { feel('happy', 1900); say(talk('stroke'), 1700); hearts(2); if (navigator.vibrate) navigator.vibrate([12, 40, 12, 40, 12]); }
 
   function init(box, o) {
     el = box; bubble = box.querySelector('#say'); wants = o.lines; calmCat = o.quiet; dayOff = o.dayOff;
-    settle(true); setInterval(settle, 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(); });
+    settle(true); setInterval(() => settle(false), 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(Date.now() - since > 60000 ? 'new' : false); });
     setTimeout(greet, 1500); setTimeout(visitor, 16000); setTimeout(sleepTalk, 45000);
     // A tap is a poke. Rubbing back and forth is a stroke.
     let x = null, y = 0, rubbed = 0, stroked = false;
@@ -138,13 +152,15 @@
   const unless = (f) => (...a) => { if (!calmCat()) f(...a); };
   window.Cat = {
     init, wear, settle,
-    attended: unless(() => { feel('happy', 900); flick(); }),
-    missed: unless(() => { feel('peek', 1300); if (Math.random() < .3) say(pick(['I saw that', 'nap instead?', 'bold.']), 1500); }),
-    done: unless((text) => { feel('happy', 2400); hop(5); hearts(4); M.trail(el); say(text, 2400); }),
-    worried: unless((text) => { feel('shock', 2400); hop(8); say(text, 2600); }),
-    relieved: unless((text) => { feel('happy', 2200); hearts(3); say(text, 2400); }),
-    planning: unless(() => { feel('up', 1800); say(pick(['let me get my glasses', 'ooh, scheming', 'planning time']), 1900); }),
-    holiday: unless(() => { feel('happy', 1800); say(pick(['holiday!', 'finally', 'nap day']), 1800); }),
-    whee: unless(() => { if (el.dataset.face !== 'shock') { feel('shock', 1000); say('wheee', 1000); } })
+    attended: unless(() => { feel('happy', 900); flick(); if (Math.random() < .3) say(talk('attended'), 1400); }),
+    missed: unless(() => { feel('peek', 1300); if (Math.random() < .4) say(talk('missed'), 1700); }),
+    done: unless((text) => { feel('happy', 2400); hop(5); hearts(4); M.trail(el); say(text, 2600); }),
+    dayOff: unless(() => { feel('peek', 2000); say(talk('allMissed'), 2200); }),
+    worried: unless((text) => { feel('shock', 2400); hop(8); say(text, 2800); }),
+    relieved: unless((text) => { feel('happy', 2200); hearts(3); say(text, 2600); }),
+    planning: unless(() => { feel('up', 1800); say(talk('planning'), 2000); }),
+    planOver: unless(() => { feel('up', 1400); say(talk('planOver'), 1600); }),
+    holiday: unless(() => { feel('happy', 1800); say(talk('holiday'), 1900); }),
+    whee: unless(() => { if (el.dataset.face !== 'shock') { feel('shock', 1000); say(talk('whee'), 1000); } })
   };
 })();

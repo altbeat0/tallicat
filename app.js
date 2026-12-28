@@ -1,7 +1,7 @@
 /* TallyKitten screens. The maths lives in logic.js. */
 (function () {
   'use strict';
-  const L = window.TK, M = window.Motion, Cat = window.Cat, STORE = 'tallykitten:v2', PLAN = 'tallykitten:plan';
+  const L = window.TK, M = window.Motion, Cat = window.Cat, talk = (k, fill) => window.CatTalk.draw(window.CatTalk.LINES[k], fill), STORE = 'tallykitten:v2', PLAN = 'tallykitten:plan';
   const $ = (id) => document.getElementById(id);
   const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -359,28 +359,27 @@
     const after = L.stats(now()), was = {};
     before.subjects.forEach((x) => { was[x.id] = x; });
     const fell = after.subjects.find((x) => x.t > 3 && !x.ok && was[x.id].ok && was[x.id].t), rose = after.subjects.find((x) => x.ok && was[x.id].t && !was[x.id].ok);
-    if (fell) return Cat.worried(`${fell.name} is under ${S.need}%!`);
-    if (rose) return Cat.relieved(`${rose.name} is back to ${S.need}%`);
+    if (fell) return Cat.worried(talk('fell', { name: fell.name }));
+    if (rose) return Cat.relieved(talk('rose', { name: rose.name }));
     if (v && view === 'day' && date === today && L.dayInfo(S, today, today).left === 0) {
-      const n = L.streak(S, today);
-      return Cat.done(n >= 3 ? `all done! ${n} days in a row` : 'all done!');
+      const n = L.streak(S, today), i = L.dayInfo(S, today, today), h = new Date().getHours();
+      if (i.no && !i.yes) return Cat.dayOff();
+      return Cat.done(n >= 3 ? talk('doneStreak', { n }) : talk(h >= 21 || h < 4 ? 'doneNight' : 'done'));
     }
     if (v === 'yes') Cat.attended(); else if (v === 'no') Cat.missed();
   }
   // What the cat says when poked. Useful first, silly after.
   function catLines() {
-    if (!S.subjects.length) return ['mrrp?', 'type your subjects', '5 more minutes'];
-    const st = L.stats(now()), low = st.lowest, i = L.dayInfo(S, today, today), out = [];
-    if (planning()) out.push(low && !low.ok ? low.name + ' needs more' : 'I like this plan');
-    else {
-      if (i.kind !== 'holiday' && i.total && i.left) out.push('mark today?');
-      if (low) out.push(!low.ok ? low.name + ' needs you' : low.miss ? 'you can nap a bit' : 'don\u2019t skip ' + low.name);
-    }
-    const n = L.streak(S, today), h = new Date().getHours();
-    if (!planning() && n >= 3) out.push(`${n} days filled in a row`);
-    if (S.end >= today) { const d = Math.round((L.parse(S.end) - L.parse(today)) / 864e5); out.push(d ? `${plural(d, 'day')} to go` : 'last day!'); }
-    out.push(h < 5 ? 'it\u2019s so late' : h < 9 ? 'coffee first' : h < 13 ? 'which lecture is this?' : h < 16 ? 'lunch was good' : h < 20 ? 'long day, huh' : 'bedtime soon');
-    return out.concat(['mrrp?', 'scratch my chin', 'I object', '5 more minutes', 'pet me instead', 'no further questions']);
+    if (!S.subjects.length) return [talk('setup')];
+    const st = L.stats(now()), low = st.lowest, i = L.dayInfo(S, today, today), h = new Date().getHours(), out = [];
+    if (planning()) return [low && !low.ok ? talk('planBad', { name: low.name }) : talk('planGood')];
+    if (i.kind !== 'holiday' && i.total) { if (!i.left) out.push(talk('marked')); else if (h >= 13 || h < 4) out.push(talk(h >= 21 || h < 4 ? 'unmarkedNight' : 'unmarked')); }
+    if (low) out.push(!low.ok ? talk('low', { name: low.name }) : !low.miss ? talk('edge', { name: low.name }) : talk(low.pct >= 85 ? 'great' : 'safe'));
+    const n = L.streak(S, today), g = L.gaps(S, today).length;
+    if (n >= 3) out.push(talk('streak', { n }));
+    if (g >= 2) out.push(talk('gaps', { n: g }));
+    if (S.end >= today) { const d = Math.round((L.parse(S.end) - L.parse(today)) / 864e5); if (d !== 1) out.push(d ? talk('end', { n: d }) : talk('endSoon')); }
+    return out;
   }
   function startPlan() {
     plan = L.planCopy(S, null, today);
@@ -484,6 +483,7 @@
       if (!plan) { startPlan(); render(); return Cat.planning(); }
       const old = L.planDays(plan, today);
       plan = null; picked = today; month = today.slice(0, 7); save(); render();
+      Cat.planOver();
       if (Object.keys(old).some((k) => old[k].l)) toast('Plan cleared', () => { plan = L.planCopy(S, old, today); view = 'calendar'; picked = Object.keys(old).sort()[0]; month = picked.slice(0, 7); save(); render(); });
     },
     planThis(b) { picked = b.dataset.k; startPlan(); render(); },

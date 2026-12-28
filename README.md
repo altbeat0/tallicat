@@ -10,7 +10,9 @@ No build step and no dependencies. GitHub Pages serves the files as they are.
 | `logic.js` | Dates and attendance maths, with no screen code |
 | `app.js` | Screens, taps and saving |
 | `motion.js` | Animation and gestures |
-| `cat.js` | The cat: positions, faces and what it says |
+| `cat.js` | The cat: positions, faces and reactions |
+| `scenes.js` | What the cat gets up to, and at what hour |
+| `lines.js` | Everything the cat says. Add your own lines here |
 | `styles.css` | Look |
 | `sw.js` | Offline copy of the app |
 | `icons/` | App icons and the link preview picture |
@@ -23,3 +25,5 @@ No build step and no dependencies. GitHub Pages serves the files as they are.
 4. Push to `main`.
 
 Attendance is stored only on each person's phone, under `tallykitten:v2`.
+
+To see one scene, add its name to the address: `?cat=study`, `sleepy`, `coffee`, `binge`, `sad`, `hungry`, `fat`, `fancy`, `gym`, `date`, `sick` or `loo`.
