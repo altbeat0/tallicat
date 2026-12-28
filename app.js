@@ -13,7 +13,7 @@
   let S = load();
   let view = 'day', date = today, month = today.slice(0, 7), picked = today;
   let draft = { rows: Array.from({ length: 5 }, () => ({ name: '', a: '', t: '' })), mid: false };
-  let sheet = null, installEvent = null, fromCalendar = false, brush = null;
+  let sheet = null, installEvent = null, fromCalendar = false;
 
   /* ---------- saving ---------- */
   function load() {
@@ -87,39 +87,40 @@
   }
 
   function dayScreen() {
-    const info = L.dayInfo(S, date, today), ahead = info.future, st = L.stats(S, ahead ? today : undefined), list = L.lecturesFor(S, date, today), d = S.days[date] || {};
-    const due = !ahead && !d.l && !d.h && d.f && d.f.some((x) => x.st);
+    const info = L.dayInfo(S, date, today), st = L.stats(S), list = L.lecturesFor(S, date), d = S.days[date] || {};
+    const due = !d.l && !d.h && d.p;
     const by = {}; st.subjects.forEach((x) => { by[x.id] = x; });
     const low = st.lowest;
     let top;
     if (!low) top = `<div class="card"><h2>Nothing counted yet</h2><p class="soft">Mark your lectures below to begin.</p></div>`;
     else {
-      const line = !low.ok ? `Attend the next ${low.attend === 1 ? 'one' : low.attend} to reach ${S.need}%` : low.justRounded ? `${S.need}% only by rounding, so don\u2019t miss any` : low.miss ? `You ${ahead ? 'could still' : 'can'} miss ${low.miss} and stay at ${S.need}%` : ahead ? 'You couldn\u2019t miss any more' : 'You can\u2019t miss any right now';
-      top = `<div class="row">${ring(low, 82, 21)}<div class="grow"><b style="font-size:17px;font-weight:900">${esc(low.name)} ${ahead ? 'would be' : 'is'} your lowest</b><br>${line}<br><span class="soft">Exactly ${low.exact}${low.m ? ', ' + low.mpct + '% with medicals' : ''}</span></div></div>`;
+      const line = !low.ok ? `Attend the next ${low.attend === 1 ? 'one' : low.attend} to reach ${S.need}%` : low.justRounded ? `${S.need}% only by rounding, so don\u2019t miss any` : low.miss ? `You can miss ${low.miss} and stay at ${S.need}%` : 'You can\u2019t miss any right now';
+      top = `<div class="row">${ring(low, 82, 21)}<div class="grow"><b style="font-size:17px;font-weight:900">${esc(low.name)} is your lowest</b><br>${line}<br><span class="soft">Exactly ${low.exact}${low.m ? ', ' + low.mpct + '% with medicals' : ''}</span></div></div>`;
     }
     const filled = list.length - info.left;
     const when = info.at ? new Date(info.at) : null;
     const clock = when ? when.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + (L.key(when) === date ? '' : ' on ' + shortDate(L.key(when)).slice(0, -5)) : '';
-    const status = d.h ? 'Saved as a holiday' : !list.length ? 'No usual lectures on ' + DAYS[L.weekday(date)] + 's' : !filled ? (ahead ? 'Nothing planned yet' : due ? 'You made a plan for this day' : 'Not filled in yet') : info.left ? `${filled} of ${list.length} ${ahead ? 'planned' : 'filled in'}` : ahead ? 'Planned' : `All filled in${clock ? ', ' + clock : ''}`;
+    const status = d.h ? 'Saved as a holiday' : !list.length ? 'No usual lectures on ' + DAYS[L.weekday(date)] + 's' : !filled ? (due ? 'You made a plan for this day' : 'Not filled in yet') : info.left ? `${filled} of ${list.length} filled in` : `All filled in${clock ? ', ' + clock : ''}`;
     const rows = list.map((x, i) => {
       const off = x.st === 'off', name = nameOf(x.s), n = i + 1;
       const small = off ? 'Free lecture, not counted' : x.u === null ? 'Extra lecture' : x.u !== x.s ? 'Instead of ' + esc(nameOf(x.u)) : advice(by[x.s]);
-      return `<div class="lec ${off ? 'off' : ''}"><button class="name" data-act="lecture" data-i="${i}" aria-label="Change lecture ${n}, ${esc(name)}"><span class="num">${n}</span><span class="what"><b>${esc(name)}</b><small>${small}</small></span></button>${off ? `<button class="link" data-act="mark" data-i="${i}" data-v="">Undo</button>` : `<button class="tick yes" data-act="mark" data-i="${i}" data-v="yes" aria-pressed="${x.st === 'yes'}" aria-label="${ahead ? 'Will attend' : 'Attended'} lecture ${n}, ${esc(name)}">${icon.yes}</button><button class="tick no" data-act="mark" data-i="${i}" data-v="no" aria-pressed="${x.st === 'no'}" aria-label="${ahead ? 'Will miss' : 'Missed'} lecture ${n}, ${esc(name)}">${icon.no}</button>`}</div>`;
+      return `<div class="lec ${off ? 'off' : ''}"><button class="name" data-act="lecture" data-i="${i}" aria-label="Change lecture ${n}, ${esc(name)}"><span class="num">${n}</span><span class="what"><b>${esc(name)}</b><small>${small}</small></span></button>${off ? `<button class="link" data-act="mark" data-i="${i}" data-v="">Undo</button>` : `<button class="tick yes" data-act="mark" data-i="${i}" data-v="yes" aria-pressed="${x.st === 'yes'}" aria-label="Attended lecture ${n}, ${esc(name)}">${icon.yes}</button><button class="tick no" data-act="mark" data-i="${i}" data-v="no" aria-pressed="${x.st === 'no'}" aria-label="Missed lecture ${n}, ${esc(name)}">${icon.no}</button>`}</div>`;
     }).join('');
     const early = !d.h && date < S.created && S.subjects.some((x) => x.t0) ? `<p class="note">You entered totals when you started on ${shortDate(S.created)}. If they already include this day, don\u2019t add it again.</p>` : '';
     const some = info.left < list.length;
-    return `<div class="head"><button class="round" data-act="go" data-v="-1" aria-label="Previous day">${icon.back}</button><h1>${longDate(date)}</h1><button class="round" data-act="go" data-v="1" aria-label="Next day">${icon.next}</button></div>
+    return `<div class="head"><button class="round" data-act="go" data-v="-1" aria-label="Previous day">${icon.back}</button><h1>${longDate(date)}</h1><button class="round" data-act="go" data-v="1" aria-label="Next day" ${date >= today ? 'disabled' : ''}>${icon.next}</button></div>
       ${date !== today ? `<button class="link" data-act="${fromCalendar ? 'toCalendar' : 'now'}" style="align-self:center;margin:-10px 0 -8px">Back to ${fromCalendar ? 'calendar' : 'today'}</button>` : ''}
       ${top}
       <div class="row"><p class="soft grow">${status}</p><button class="btn pill ${d.h ? 'on' : ''}" data-act="holiday" data-k="${date}" aria-pressed="${!!d.h}">Holiday</button></div>
       ${early}
-      ${ahead && !d.h ? '<p class="note blue"><b>This is only a plan.</b> It won\u2019t count until the day comes and you confirm it.</p>' : ''}
-      ${due ? `<button class="btn main" data-act="asPlanned">It went as planned (${d.f.filter((x) => x.st === 'yes').length} of ${d.f.filter((x) => x.st === 'yes' || x.st === 'no').length})</button>` : ''}
+      ${due ? `<button class="btn main" data-act="asPlanned">It went as planned (${L.asPlanned(S, date).filter((x) => x.st === 'yes').length} of ${L.asPlanned(S, date).length})</button>` : ''}
       ${d.h ? '<div class="note blue" style="padding:24px 18px;text-align:center;border-radius:20px"><h2>Holiday</h2><p style="font-size:16px">Nothing is counted. Tap Holiday again to undo.</p></div>' : `<div class="list">${rows}<button class="btn dash" data-act="extra">Extra lecture</button></div>
-      ${list.length ? `<div class="btns">${info.left ? `<button class="btn" data-act="fill" data-v="no">${ahead ? 'Miss' : 'Missed'} ${some ? 'the rest' : 'all'}</button><button class="btn ${due ? '' : 'main'}" data-act="fill" data-v="yes">${ahead ? 'Attend' : 'Attended'} ${some ? 'the rest' : 'all'}</button>` : '<button class="link" style="margin:auto" data-act="clear">Clear this day</button>'}</div>` : ''}`}`;
+      ${list.length ? `<div class="btns">${info.left ? `<button class="btn" data-act="fill" data-v="no">Missed ${some ? 'the rest' : 'all'}</button><button class="btn ${due ? '' : 'main'}" data-act="fill" data-v="yes">Attended ${some ? 'the rest' : 'all'}</button>` : '<button class="link" style="margin:auto" data-act="clear">Clear this day</button>'}</div>` : ''}`}`;
   }
 
   function calendarScreen() {
+    const P = L.plan(S, today), planned = {};
+    if (P.got) P.days.forEach((d) => { planned[d.k] = d; });
     const [y, m] = month.split('-').map(Number), len = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
     let cells = '<span></span>'.repeat(lead);
     for (let n = 1; n <= len; n++) {
@@ -132,10 +133,9 @@
         if (i.left) { cls += ' gap'; say += ', not finished'; }
         if (i.med && i.no) { cls += ' med'; say += ', medical'; }
       } else if (i.kind === 'empty') { cls = 'gap'; say = 'not filled in'; }
-      else if (i.kind === 'plan') {
-        cls = 'plan ' + (!held ? '' : i.no === 0 ? 'go' : i.yes === 0 ? 'skip' : 'mix');
-        sub = !held ? 'free' : i.no === 0 ? 'go' : i.yes === 0 ? 'miss' : i.yes + '/' + held;
-        say = 'plan: ' + (!held ? 'all lectures cancelled' : `attend ${i.yes} of ${held}`);
+      else if (planned[k]) {
+        const g = L.asPlanned(S, k), go = g.filter((x) => x.st === 'yes').length;
+        cls = go ? 'plan go' : 'plan skip'; sub = go ? go + '/' + g.length : 'skip'; say = go ? `planning to attend ${go} of ${g.length}` : 'planning to skip';
       }
       if (k === today) { cls += ' now'; say = 'today' + (say ? ', ' + say : ''); }
       if (k === picked) cls += ' sel';
@@ -145,35 +145,7 @@
       <div class="week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       <div class="month">${cells}</div>
       <div class="key" aria-hidden="true"><span><i style="background:var(--green)"></i>All</span><span><i style="background:var(--yellow)"></i>Some</span><span><i style="background:var(--red)"></i>None</span><span><i style="background:var(--pale)"></i>Holiday</span><span><i style="border:1.5px dashed #A08C7A"></i>Not filled in</span></div>
-      ${planBar()}
-      ${brush !== null ? '' : picked.slice(0, 7) === month ? dayCard() : month !== today.slice(0, 7) ? '<button class="link" style="align-self:center" data-act="thisMonth">Back to this month</button>' : ''}
-      ${forecastCard()}`;
-  }
-
-  // Planning mode: pick attend or miss, then tap days.
-  function planBar() {
-    if (brush === null) return '<button class="btn" data-act="planning">Plan ahead</button>';
-    const f = L.forecast(S, today);
-    const o = (v, label) => `<button class="btn ${v} ${brush === v ? 'on' : ''}" data-act="brush" data-v="${v}" aria-pressed="${brush === v}">${label}</button>`;
-    return `<section class="card set"><div class="field"><h2>Plan ahead</h2><button class="link" data-act="planning">Done</button></div>
-      <div class="btns">${o('yes', 'Attend')}${o('no', 'Miss')}${o('clear', 'Erase')}</div>
-      ${f ? `<p aria-live="polite"><b style="font-weight:900">${planTitle(f)}</b><br><span class="soft">${esc(f.then.lowest.name)} would be lowest, at ${f.then.lowest.pct}%</span></p>` : '<p class="soft">Now tap any day after today. None of this counts as real attendance.</p>'}
-      ${month >= today.slice(0, 7) && brush !== 'clear' ? `<button class="btn dash" data-act="fillMonth">${brush === 'yes' ? 'Attend' : 'Miss'} all unplanned days in ${MONTHS[+month.slice(5) - 1]}</button>` : ''}</section>`;
-  }
-
-  function planTitle(f) {
-    const v = f.then.verdict, x = v.id && f.then.subjects.find((y) => y.id === v.id);
-    return v.code === 'safe' ? 'This plan keeps you safe' : v.code === 'many' ? `This plan leaves ${v.n} subjects under ${S.need}%` : `This plan leaves ${esc(x.name)} under ${S.need}%`;
-  }
-
-  function forecastCard() {
-    const f = L.forecast(S, today);
-    if (!f) return '';
-    const v = f.then.verdict;
-    const note = { many: 'A medical can only cover one of them.', under: `It would be under ${S.min}%, so a medical can\u2019t help.`, overall: `Your overall would be under ${S.need}% too, so a medical can\u2019t help.`, possible: 'A medical could cover it, if the principal agrees.', covered: 'Your medical days could cover it, if the principal agrees.' }[v.code];
-    return `<section class="card set" aria-live="polite" style="border-color:${v.code === 'safe' ? 'var(--ring-ok)' : 'var(--ring-low)'}"><div><h2>${planTitle(f)}</h2><p class="soft">If the ${plural(f.days, 'planned day')} go${f.days === 1 ? 'es' : ''} this way.${note ? ' ' + note : ''}</p></div>
-      <div class="list">${f.rows.map((y) => `<div class="row">${ring(y, 50, 13)}<div class="grow"><b>${esc(y.name)}</b><br><span class="soft">${y.before.t ? y.before.pct + '% now. ' : ''}${!y.ok ? 'Then attend ' + y.attend + ' more' : y.justRounded ? S.need + '% only by rounding' : y.miss ? 'Could still miss ' + y.miss : 'Couldn\u2019t miss any more'}</span></div></div>`).join('')}</div>
-      <button class="link" data-act="clearPlans">Erase the whole plan</button></section>`;
+      ${picked.slice(0, 7) === month ? dayCard() : month !== today.slice(0, 7) ? '<button class="link" style="align-self:center" data-act="thisMonth">Back to this month</button>' : ''}`;
   }
 
   function dayCard() {
@@ -183,13 +155,10 @@
     let side = '', text = '', btns = '';
     if (d.h) { side = 'Holiday'; text = 'Nothing is counted on this day.'; btns = hol; }
     else if (i.future) {
-      side = i.kind === 'plan' ? 'Planned' : i.total ? plural(i.total, 'usual lecture') : '';
-      if (!i.total) { text = 'No usual lectures on this day.'; btns = b('Add lectures', 'open') + hol; }
-      else {
-        const all = (v) => i.kind === 'plan' && i[v === 'yes' ? 'no' : 'yes'] + i.left === 0 && i[v] > 0;
-        text = i.kind === 'plan' ? `Planning to attend ${i.yes} of ${i.yes + i.no}.` : 'What if you attend or miss this day?';
-        btns = `<button class="btn ${all('yes') ? 'on' : ''}" data-act="planDay" data-k="${k}" data-v="yes" aria-pressed="${all('yes')}">Attend</button><button class="btn ${all('no') ? 'on' : ''}" data-act="planDay" data-k="${k}" data-v="no" aria-pressed="${all('no')}">Miss</button>` + b('Pick', 'open') + hol;
-      }
+      const g = L.asPlanned(S, k).filter((x) => x.st === 'yes');
+      side = g.length ? 'Planned' : i.total ? plural(i.total, 'usual lecture') : '';
+      text = g.length ? 'Going for ' + g.map((x) => esc(nameOf(x.s))).join(', ') + '.' : i.total ? 'Choose what to attend on the Plan screen.' : 'No usual lectures on this day.';
+      btns = (i.total ? '<button class="btn main" data-act="tab" data-v="plan">Open plan</button>' : '') + hol;
     } else if (i.kind === 'marked') {
       side = i.med && i.no ? 'Medical' : i.left ? plural(i.left, 'lecture') + ' to fill in' : '';
       const held = i.yes + i.no;
@@ -201,6 +170,45 @@
       btns = b('Fill in', 'open', undefined, true) + hol;
     }
     return `<section class="card set" aria-live="polite"><div class="field"><h2>${longDate(k)}</h2><span class="soft">${side}</span></div><div>${text}</div><div class="btns">${btns}</div></section>`;
+  }
+
+  // Subject names short enough for a narrow column, such as "Civil Proced."
+  function shortName(name, columns) {
+    const room = (Math.min(480, innerWidth) - 88) / columns - 8, max = Math.max(3, Math.floor(room / 6.4));
+    const words = name.split(/\s+/).filter((w, i, all) => all.length < 3 || !/^(of|and|the|to|in|for|&)$/i.test(w));
+    return words.slice(0, 2).map((w) => (w.length > max ? w.slice(0, max - 1) + '.' : w)).join(' ');
+  }
+
+  /* Days down the side, subjects across the top. Tap a box to attend that lecture. */
+  function planScreen() {
+    const P = L.plan(S, today), n = P.subjects.length;
+    const spans = [['1 week', L.addDays(today, 7)], ['2 weeks', L.addDays(today, 14)], ['1 month', L.addDays(today, 30)]];
+    if (S.end > today) spans.push(['Semester end', S.end]);
+    const title = !n ? 'No lectures in this time' : P.short ? `Pick ${P.short} more to reach ${S.need}%` : P.extra ? `${plural(P.extra, 'lecture')} more than you need` : P.stuck.length ? 'Picked all you can' : !P.got ? 'You don\u2019t need to attend any' : `Exactly enough for ${S.need}%`;
+    const sub = !n ? 'Choose a later date.' : P.extra && !P.short ? 'Untick a lecture under any blue subject.' : `Going in on ${P.going} of ${plural(P.open, 'day')}.`;
+    const head = P.subjects.map((x) => {
+      const cls = !x.can ? 'bad' : x.short ? 'less' : x.extra ? 'more' : 'done';
+      const say = !x.can ? `can\u2019t reach ${S.need}%, best is ${x.best}%` : x.short ? `${x.short} more to pick` : x.extra ? `${x.extra} more than needed` : 'exactly enough';
+      return `<div class="goal ${cls}" role="columnheader" aria-label="${esc(x.name)}: picked ${x.got} of ${x.can ? x.target : x.n}, ${say}"><span>${esc(shortName(x.name, n))}</span><b>${x.got}/${x.can ? x.target : x.n}</b><small>${x.end}%</small></div>`;
+    }).join('');
+    let week = '';
+    const rows = P.days.map((d) => {
+      const date = L.parse(d.k), wk = L.addDays(d.k, -((L.weekday(d.k) + 6) % 7)), gap = week && wk !== week ? ' gap' : '';
+      week = wk;
+      const label = `<span>${d.k === today ? 'Today' : DAYS[date.getDay()].slice(0, 3)}</span><b>${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3)}</b>`;
+      if (d.h) return `<div class="prow${gap}" role="row"><div class="pday off" role="rowheader">${label}</div><div class="phol">Holiday</div></div>`;
+      const all = Object.keys(d.has).every((id) => d.picks[id] === d.has[id]);
+      return `<div class="prow${gap}" role="row"><button class="pday ${d.going ? 'on' : ''}" data-act="pickDay" data-k="${d.k}" aria-pressed="${all}" aria-label="${longDate(d.k)}, ${all ? 'skip the whole day' : 'attend the whole day'}">${label}</button>${P.subjects.map((x) => {
+        const has = d.has[x.id] || 0, got = d.picks[x.id] || 0;
+        return has ? `<button class="box ${got ? 'on' : ''}" data-act="pickOne" data-k="${d.k}" data-i="${x.id}" aria-pressed="${got > 0}" aria-label="${esc(x.name)}, ${longDate(d.k)}${has > 1 ? `, ${got} of ${has}` : ''}">${has > 1 ? got + '/' + has : got ? icon.yes : ''}</button>` : '<span></span>';
+      }).join('')}</div>`;
+    }).join('');
+    return `<div class="head"><h1>Plan to ${S.need}%</h1><label class="chip small until" ${spans.some((x) => x[1] === P.to) ? '' : 'data-on'}><span>Until</span><input type="date" data-in="planTo" min="${L.addDays(today, 1)}" value="${P.to}" aria-label="Plan until"></label></div>
+      <div class="chips">${spans.map(([t, k]) => `<button class="chip small" data-act="span" data-k="${k}" aria-pressed="${P.to === k}">${t}</button>`).join('')}</div>
+      <section class="card" aria-live="polite"><h2>${title}</h2><p class="soft">${sub} Empty boxes count as missed.</p></section>
+      ${P.stuck.map((x) => `<p class="note">${esc(x.name)} can only reach ${x.best}% by ${shortDate(P.to).slice(0, -5)}, even if you attend everything. It needs ${x.later} in a row, so plan to a later date.</p>`).join('')}
+      ${n ? `<div class="btns">${P.short ? `<button class="btn" data-act="pickRest">Pick ${P.got ? 'the rest' : 'the least'} for me</button>` : ''}${P.got ? '<button class="btn" data-act="clearPlan">Clear plan</button>' : ''}</div>
+      <div class="plan" role="table" aria-label="Lectures to attend" style="--n:${n}"><div class="prow goals" role="row"><div class="corner"><small>Picked / needed</small></div>${head}</div>${rows}</div>` : ''}`;
   }
 
   function subjectsScreen() {
@@ -248,7 +256,7 @@
     const el = $('screen'), y = el.scrollTop, a = document.activeElement;
     const focus = a && el.contains(a) && a.dataset.act ? [a.dataset.act, a.dataset.i, a.dataset.v, a.dataset.k] : null;
     const isSetup = !S.subjects.length;
-    el.innerHTML = isSetup ? setup() : { day: dayScreen, calendar: calendarScreen, subjects: subjectsScreen, settings: settingsScreen }[view]();
+    el.innerHTML = isSetup ? setup() : { day: dayScreen, calendar: calendarScreen, plan: planScreen, subjects: subjectsScreen, settings: settingsScreen }[view]();
     $('tabs').hidden = isSetup;
     for (const b of $('tabs').children) {
       if (b.dataset.v === view || (view === 'settings' && b.dataset.v === 'subjects')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -281,29 +289,22 @@
   /* ---------- changing a day ---------- */
   function change(k, fn) {
     const d = S.days[k] || (S.days[k] = {});
-    if (k > today) {
-      const p = { l: L.lecturesFor(S, k, today).map((x) => ({ ...x })) };
-      fn(p);
-      if (p.l.some((x, i) => x.st || x.s !== x.u)) d.f = p.l; else delete d.f;
-      L.tidy(S, k); save(); render();
-      return;
-    }
     if (!d.l) d.l = L.lecturesFor(S, k).map((x) => ({ ...x }));
     fn(d);
     if (!d.l.length) { delete d.l; delete d.at; delete d.med; }
-    else if (d.l.some((x) => x.st)) { d.at = Date.now(); delete d.f; }
+    else if (d.l.some((x) => x.st)) { d.at = Date.now(); delete d.p; }
     else { delete d.at; delete d.med; }
     L.tidy(S, k); save(); render();
   }
   function flag(k, name) {
     const d = S.days[k] || (S.days[k] = {});
     if (d[name]) delete d[name]; else d[name] = true;
-    if (name === 'h' && d.h) delete d.f;
+    if (name === 'h' && d.h) delete d.p;
     L.tidy(S, k); save(); render();
   }
 
   function drawSheet() {
-    const list = L.lecturesFor(S, date, today), x = sheet.i === null ? null : list[sheet.i], wd = DAYS[L.weekday(date)];
+    const list = L.lecturesFor(S, date), x = sheet.i === null ? null : list[sheet.i], wd = DAYS[L.weekday(date)];
     $('sheet').innerHTML = `<div class="field"><h2>${x ? 'Who took lecture ' + (sheet.i + 1) + '?' : 'Which subject was it?'}</h2><button class="round" data-act="closeSheet" aria-label="Close">${icon.no}</button></div>
       <div class="chips">${S.subjects.map((s) => `<button class="chip" data-act="choose" data-k="${s.id}" aria-pressed="${!!x && x.s === s.id}">${esc(s.name)}</button>`).join('')}</div>
       <button class="switch" role="switch" aria-checked="${sheet.every}" data-act="every"><i></i><span>Make this the usual for every ${wd}</span></button>
@@ -344,41 +345,31 @@
 
   /* ---------- taps ---------- */
   const acts = {
-    tab(b) { view = b.dataset.v; if (view === 'calendar') { picked = date; month = date.slice(0, 7); } date = today; fromCalendar = false; brush = null; render(true); },
+    tab(b) { view = b.dataset.v; if (view === 'calendar') { picked = date; month = date.slice(0, 7); } date = today; fromCalendar = false; render(true); },
     toCalendar() { picked = date; month = date.slice(0, 7); date = today; fromCalendar = false; view = 'calendar'; render(true); },
     settings() { view = 'settings'; render(true); },
-    go(b) { const k = L.addDays(date, +b.dataset.v); date = k; render(); $('screen').scrollTop = 0; },
+    go(b) { const k = L.addDays(date, +b.dataset.v); if (k <= today) { date = k; render(); $('screen').scrollTop = 0; } },
     now() { date = today; fromCalendar = false; render(true); },
     mark(b) { change(date, (d) => { const x = d.l[+b.dataset.i]; x.st = x.st === b.dataset.v ? '' : b.dataset.v; }); },
     fill(b) { change(date, (d) => d.l.forEach((x) => { if (!x.st) x.st = b.dataset.v; })); },
-    clear() { change(date, (d) => { d.l = S.timetable[L.weekday(date)].map((id) => ({ s: id, u: id, st: '' })); }); const d = S.days[date]; if (d) { delete d[date > today ? 'f' : 'l']; L.tidy(S, date); save(); render(); } },
+    clear() { change(date, (d) => { d.l = S.timetable[L.weekday(date)].map((id) => ({ s: id, u: id, st: '' })); }); const d = S.days[date]; if (d) { delete d.l; L.tidy(S, date); save(); render(); } },
     holiday(b) { flag(b.dataset.k, 'h'); },
     medical(b) { flag(b.dataset.k, 'med'); },
-    planDay(b) { const same = b.getAttribute('aria-pressed') === 'true'; L.planDay(S, b.dataset.k, today, same ? '' : b.dataset.v); save(); render(); },
-    planning() { brush = brush === null ? 'no' : null; render(); },
-    brush(b) { brush = b.dataset.v; render(); },
-    fillMonth() {
-      const [y, m] = month.split('-').map(Number), len = new Date(y, m, 0).getDate();
-      let n = 0;
-      for (let i = 1; i <= len; i++) {
-        const k = month + '-' + String(i).padStart(2, '0');
-        if (S.end && k > S.end) break;
-        if (L.dayInfo(S, k, today).kind === 'blank' && L.planDay(S, k, today, brush)) n++;
-      }
-      save(); render(); toast(n ? plural(n, 'day') + ' planned' : 'No unplanned days left this month');
+    span(b) { S.planTo = b.dataset.k; save(); render(); },
+    pickOne(b) {
+      const { k, i } = b.dataset, d = L.plan(S, today).days.find((x) => x.k === k);
+      L.setPick(S, k, i, d.picks[i] >= d.has[i] ? 0 : d.picks[i] + 1); save(); render();
     },
-    clearPlans() { L.clearPlans(S); save(); render(); toast('Plan erased'); },
-    asPlanned() { const f = S.days[date].f; change(date, (d) => { d.l = f.map((x) => ({ ...x })); }); },
-    open(b) { date = b.dataset.k; view = 'day'; fromCalendar = true; render(true); },
-    pick(b) {
-      const k = b.dataset.k;
-      if (brush === null) { picked = k; return render(); }
-      if (k <= today) return toast('Pick a day after today.');
-      if (S.days[k] && S.days[k].h) return toast('That day is a holiday.');
-      const i = L.dayInfo(S, k, today), same = i.kind === 'plan' && i[brush] > 0 && i[brush] === i.yes + i.no && !i.left;
-      if (!L.planDay(S, k, today, brush === 'clear' || same ? '' : brush)) return toast('No usual lectures that day.');
+    pickDay(b) {
+      const k = b.dataset.k, d = L.plan(S, today).days.find((x) => x.k === k), all = Object.keys(d.has).every((id) => d.picks[id] === d.has[id]);
+      for (const id of Object.keys(d.has)) L.setPick(S, k, id, all ? 0 : d.has[id]);
       save(); render();
     },
+    pickRest() { L.pickRest(S, today); save(); render(); },
+    clearPlan() { L.clearPlan(S); save(); render(); },
+    asPlanned() { const l = L.asPlanned(S, date); change(date, (d) => { d.l = l; }); },
+    open(b) { date = b.dataset.k; view = 'day'; fromCalendar = true; render(true); },
+    pick(b) { picked = b.dataset.k; render(); },
     month(b) { const [y, m] = month.split('-').map(Number); month = L.key(new Date(y, m - 1 + +b.dataset.v, 1, 12)).slice(0, 7); render(); },
     thisMonth() { month = today.slice(0, 7); picked = today; render(); },
     lecture(b) { openSheet(+b.dataset.i); },
@@ -450,6 +441,7 @@
       if (S.min > S.need) S.min = S.need;
       $('screen').querySelector('[data-in=need]').value = S.need; $('screen').querySelector('[data-in=min]').value = S.min;
     } else if (f === 'end') S.end = el.value;
+    else if (f === 'planTo') { if (el.value > today) S.planTo = el.value; save(); return render(); }
     else {
       const x = S.subjects[+el.dataset.i], box = (k) => $('screen').querySelector(`[data-in=${k}][data-i="${el.dataset.i}"]`);
       if (f === 'name') { x.name = el.value.trim() || x.name; el.value = x.name; }
