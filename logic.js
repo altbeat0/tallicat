@@ -3,10 +3,11 @@
    Everything is saved in one object:
    subjects   [{ id, name, a0, t0 }]   a0 of t0 = lectures attended before using the app
    timetable  { 0..6: [subject ids] }  the usual lectures for each weekday, 0 = Sunday
-   days       { "2027-01-20": { l: [{ s, u, st }], h, med, plan, at } }
+   days       { "2027-01-20": { l: [{ s, u, st }], f: [same], h, med, at } }
               s = subject that took place, u = the usual subject (null for an extra lecture)
               st = "yes" attended, "no" missed, "off" cancelled, "" not filled in
-              h = holiday, med = medical certificate, plan = planning to miss, at = last marked */
+              l = what really happened, f = a plan for a day still to come. Plans never count as attendance.
+              h = holiday, med = medical certificate, at = last marked */
 (function (root) {
   'use strict';
 
@@ -43,49 +44,55 @@
     for (let d = 0; d <= 6; d++) s.timetable[d] = s.timetable[d].filter((x) => x !== id);
     for (const k of Object.keys(s.days)) {
       const day = s.days[k];
-      if (!day.l) continue;
-      day.l = day.l.filter((x) => x.s !== id).map((x) => (x.u === id ? { ...x, u: null } : x));
-      if (!day.l.length) { delete day.l; delete day.med; delete day.at; }
+      for (const f of ['l', 'f']) {
+        if (!day[f]) continue;
+        day[f] = day[f].filter((x) => x.s !== id).map((x) => (x.u === id ? { ...x, u: null } : x));
+        if (!day[f].length) { delete day[f]; if (f === 'l') { delete day.med; delete day.at; } }
+      }
       tidy(s, k);
     }
   }
 
   function tidy(s, k) {
     const d = s.days[k];
-    if (d && !d.l && !d.h && !d.plan) delete s.days[k];
+    if (d && !d.l && !d.h && !d.f) delete s.days[k];
   }
 
-  const lecturesFor = (s, k) => {
-    const d = s.days[k];
-    return d && d.l ? d.l : s.timetable[weekday(k)].map((id) => ({ s: id, u: id, st: '' }));
+  // Pass today's date to get the plan for a day still to come.
+  const usualFor = (s, k) => s.timetable[weekday(k)].map((id) => ({ s: id, u: id, st: '' }));
+  const lecturesFor = (s, k, today) => {
+    const d = s.days[k] || {};
+    return (today && k > today ? d.f : d.l) || usualFor(s, k);
   };
 
   function dayInfo(s, k, today) {
     const d = s.days[k] || {};
-    const list = lecturesFor(s, k);
+    const list = lecturesFor(s, k, today);
     const n = (st) => list.filter((x) => x.st === st).length;
-    const info = { yes: n('yes'), no: n('no'), off: n('off'), left: n(''), total: list.length, med: !!d.med, plan: !!d.plan, at: d.at || 0, future: k > today, today: k === today };
+    const info = { yes: n('yes'), no: n('no'), off: n('off'), left: n(''), total: list.length, med: !!d.med, plan: !!d.f, at: d.at || 0, future: k > today, today: k === today };
     const first = Object.keys(s.days).filter((x) => s.days[x].l).sort()[0];
     const start = first && first < s.created ? first : s.created;
     if (d.h) info.kind = 'holiday';
+    else if (k > today) info.kind = info.yes + info.no + info.off > 0 ? 'plan' : 'blank';
     else if (info.yes + info.no + info.off > 0) info.kind = 'marked';
-    else if (k > today) info.kind = d.plan ? 'plan' : 'blank';
     else if (k < today && k >= start && list.length) info.kind = 'empty';
     else info.kind = 'blank';
     return info;
   }
 
-  function totals(s) {
+  // With a date for "plan", plans from that day on are added too, as if they had happened.
+  function totals(s, plan) {
     const by = {};
     for (const x of s.subjects) by[x.id] = { a: x.a0, t: x.t0, m: 0 };
     for (const k of Object.keys(s.days)) {
       const d = s.days[k];
-      if (d.h || !d.l) continue;
-      for (const x of d.l) {
+      const list = plan && (k > plan || (k === plan && !d.l)) ? d.f : d.l;
+      if (d.h || !list) continue;
+      for (const x of list) {
         const b = by[x.s];
         if (!b) continue;
         if (x.st === 'yes') { b.a++; b.t++; }
-        if (x.st === 'no') { b.t++; if (d.med) b.m++; }
+        if (x.st === 'no') { b.t++; if (d.med && list === d.l) b.m++; }
       }
     }
     return by;
@@ -95,8 +102,8 @@
     return { a, t, m, pct: round(a, t), exact: exact(a, t), mpct: round(a + m, t), mexact: exact(a + m, t), miss: canMiss(a, t, need), attend: mustAttend(a, t, need), ok: !t || round(a, t) >= need, justRounded: t > 0 && round(a, t) >= need && 100 * a < need * t };
   }
 
-  function stats(s) {
-    const by = totals(s);
+  function stats(s, plan) {
+    const by = totals(s, plan);
     const subjects = s.subjects.map((x) => ({ id: x.id, name: x.name, ...measure(by[x.id].a, by[x.id].t, by[x.id].m, s.need) }));
     const sum = (f) => subjects.reduce((n, x) => n + x[f], 0);
     const overall = measure(sum('a'), sum('t'), sum('m'), s.need);
@@ -117,17 +124,32 @@
     return { code: x.m && x.mpct >= need ? 'covered' : 'possible', id: x.id };
   }
 
-  // What happens to each subject if this day, and every other planned day, is missed.
-  function planEffect(s, k, today) {
-    const days = new Set([k]);
-    for (const x of Object.keys(s.days)) if (x > today && s.days[x].plan && !s.days[x].h) days.add(x);
-    const by = totals(s), add = {};
-    for (const x of days) for (const l of lecturesFor(s, x)) add[l.s] = (add[l.s] || 0) + 1;
-    const list = s.subjects.filter((x) => add[x.id]).map((x) => {
-      const b = by[x.id], t = b.t + add[x.id];
-      return { name: x.name, before: b.t ? round(b.a, b.t) : null, after: round(b.a, t), ok: round(b.a, t) >= s.need, r: b.a / t };
-    }).sort((x, y) => x.r - y.r);
-    return { days: days.size, list, hit: list.filter((x) => !x.ok) };
+  // Marks every lecture on a day still to come. st = "yes", "no", or "" to clear the plan.
+  function planDay(s, k, today, st) {
+    if (k <= today || (s.days[k] && s.days[k].h)) return false;
+    const list = lecturesFor(s, k, today);
+    if (!list.length) return false;
+    const d = s.days[k] || (s.days[k] = {});
+    if (st) d.f = list.map((x) => ({ ...x, st: x.st === 'off' ? 'off' : st })); else delete d.f;
+    tidy(s, k);
+    return true;
+  }
+
+  // Before and after, if everything planned from today on goes that way. Null when nothing is planned.
+  function forecast(s, today) {
+    let days = 0;
+    for (const k of Object.keys(s.days)) {
+      const d = s.days[k];
+      if (d.f && !d.h && (k > today || (k === today && !d.l)) && d.f.some((x) => x.st === 'yes' || x.st === 'no')) days++;
+    }
+    if (!days) return null;
+    const now = stats(s), then = stats(s, today);
+    const before = {}; now.subjects.forEach((x) => { before[x.id] = x; });
+    return { days, now, then, rows: then.sorted.filter((x) => x.t !== before[x.id].t).map((x) => ({ ...x, before: before[x.id] })) };
+  }
+
+  function clearPlans(s) {
+    for (const k of Object.keys(s.days)) { delete s.days[k].f; tidy(s, k); }
   }
 
   // Lectures left per subject, only when a semester end date has been entered.
@@ -164,12 +186,13 @@
       const d = raw.days[k];
       if (!isKey(k) || !d || typeof d !== 'object') continue;
       const o = {};
-      if (Array.isArray(d.l)) {
-        const l = d.l.filter((x) => x && ids.has(x.s)).slice(0, 30).map((x) => ({ s: x.s, u: ids.has(x.u) ? x.u : null, st: ['yes', 'no', 'off'].includes(x.st) ? x.st : '' }));
-        if (l.length) { o.l = l; if (d.med) o.med = true; if (Number.isFinite(d.at)) o.at = d.at; }
-      }
+      const lectures = (list) => (Array.isArray(list) ? list : []).filter((x) => x && ids.has(x.s)).slice(0, 30).map((x) => ({ s: x.s, u: ids.has(x.u) ? x.u : null, st: ['yes', 'no', 'off'].includes(x.st) ? x.st : '' }));
+      const l = lectures(d.l), f = lectures(d.f);
+      if (l.length) { o.l = l; if (d.med) o.med = true; if (Number.isFinite(d.at)) o.at = d.at; }
+      if (f.length) o.f = f;
+      // The first version could only plan to miss a whole day.
+      else if (d.plan) { const all = usualFor(s, k).map((x) => ({ ...x, st: 'no' })); if (all.length) o.f = all; }
       if (d.h) o.h = true;
-      if (d.plan) o.plan = true;
       s.days[k] = o;
       tidy(s, k);
     }
@@ -188,7 +211,7 @@
     return n;
   }
 
-  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, totals, stats, planEffect, remaining, missBySemesterEnd, clean, newSemester };
+  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, totals, stats, planDay, forecast, clearPlans, remaining, missBySemesterEnd, clean, newSemester };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TK = api;
 })(typeof self !== 'undefined' ? self : this);

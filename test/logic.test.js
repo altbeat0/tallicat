@@ -78,13 +78,46 @@ test('a medical covers the one low subject', () => {
   assert.equal(L.stats(s).verdict.code, 'covered');
 });
 
-test('planned days add up', () => {
-  const { s } = make([['A', 10, 15], ['B', 17, 20]]);
-  assert.equal(L.planEffect(s, '2027-01-29', T).list[0].after, 63);
+test('plans never count as attendance, but show in the forecast', () => {
+  const { s, id } = make([['A', 10, 15], ['B', 17, 20]]);
+  assert.equal(L.forecast(s, T), null);
+  assert.ok(L.planDay(s, '2027-01-28', T, 'no'));
+  assert.ok(L.planDay(s, '2027-01-29', T, 'yes'));
+  assert.equal(L.totals(s)[id.A].t, 15);
+  const f = L.forecast(s, T);
+  assert.equal(f.days, 2);
+  const a = f.rows.find((x) => x.id === id.A);
+  assert.deepEqual([a.before.a, a.before.t, a.a, a.t], [10, 15, 11, 17]);
+  // The day comes and goes: still not counted until it is filled in.
+  assert.equal(L.totals(s)[id.A].t, 15);
+  assert.equal(L.forecast(s, '2027-01-30'), null);
+  assert.equal(L.dayInfo(s, '2027-01-28', '2027-01-30').kind, 'empty');
+  L.clearPlans(s);
+  assert.deepEqual(s.days, {});
+});
+
+test('a plan for today gives way to what really happened', () => {
+  const { s, id } = make([['A', 10, 15]]);
+  s.days[T] = { f: [{ s: id.A, u: id.A, st: 'no' }] };
+  assert.equal(L.forecast(s, T).days, 1);
+  s.days[T].l = [{ s: id.A, u: id.A, st: 'yes' }];
+  assert.equal(L.forecast(s, T), null);
+  assert.equal(L.stats(s, T).subjects[0].a, 11);
+});
+
+test('only days still to come with lectures can be planned', () => {
+  const { s } = make([['A']]);
+  assert.equal(L.planDay(s, T, T, 'no'), false);
+  assert.equal(L.planDay(s, '2027-01-24', T, 'no'), false); // Sunday
+  s.days['2027-01-26'] = { h: true };
+  assert.equal(L.planDay(s, '2027-01-26', T, 'no'), false);
+});
+
+test('plans made in the first version are carried over', () => {
+  const { s } = make([['A'], ['B']]);
   s.days['2027-01-28'] = { plan: true };
-  const e = L.planEffect(s, '2027-01-29', T);
-  assert.equal(e.days, 2);
-  assert.equal(e.list[0].after, 59);
+  const c = L.clean(JSON.parse(JSON.stringify(s)), T);
+  assert.deepEqual(c.days['2027-01-28'].f.map((x) => x.st), ['no', 'no']);
 });
 
 test('calendar day states', () => {
@@ -119,6 +152,7 @@ test('backups survive a round trip and junk is refused', () => {
   const { s, id } = make([['A', 3, 4], ['B']]);
   s.days[T] = { l: [{ s: id.A, u: id.B, st: 'no' }], med: true, at: 5 };
   s.end = '2027-04-30';
+  L.planDay(s, '2027-01-28', T, 'yes');
   assert.deepEqual(L.clean(JSON.parse(JSON.stringify(s)), T), s);
   for (const x of [null, 1, {}, { v: 1, subjects: [] }]) assert.equal(L.clean(x, T), null);
   const bad = L.clean({ v: 2, subjects: [{ id: '"><img>', name: 'x' }, { id: 'ok', name: 'y', a0: 5, t0: 2 }], days: { nope: {}, '2027-02-31': { h: 1 } } }, T);

@@ -1,6 +1,6 @@
 /* Offline support: keeps a full copy of the app on the phone.
    VERSION is filled in by "node tools/stamp.js". Run it after changing any file listed below. */
-const VERSION = 'c538c4e120';
+const VERSION = 'ff01b88365';
 const CACHE = 'tallykitten-' + VERSION;
 const FILES = ['./', 'index.html', 'styles.css', 'logic.js', 'app.js', 'manifest.json', 'fonts/nunito.woff2', 'favicon-96x96.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
