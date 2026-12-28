@@ -99,6 +99,25 @@
       <div class="btns"><button class="btn" data-act="noInstall">Don\u2019t show me this again</button><button class="btn ${installEvent ? '' : 'main'}" data-act="closeSheet">Not now</button></div>`;
   }
 
+  /* ---------- the move to a new address ----------
+     The app is leaving /tallykitten/ for /tallicat/. Copies still at the old address look for the new one.
+     A browser goes straight there, with its attendance, because both addresses share storage. An installed app gets told, once a day. */
+  const NEWHOME = '/tallicat/', newLink = location.host + '/tallicat';
+  async function checkMove() {
+    if (!location.pathname.startsWith('/tallykitten/')) return;
+    try { if (!(await fetch(NEWHOME + 'manifest.json', { cache: 'no-store' })).ok) return; } catch (e) { return; }
+    if (!standalone) return location.replace(NEWHOME + location.search);
+    try { if (localStorage.getItem('tallykitten:moved') === today) return; localStorage.setItem('tallykitten:moved', today); } catch (e) { /* tell them again */ }
+    if ($('sheet').open || $('ask').open) return;
+    const steps = [iOS && S.subjects.length ? 'Tap <b>Back up</b> below and save the file' : '', `Open <b>${newLink}</b> in ${iOS ? 'Safari' : 'Chrome'}`, `Add it to your Home Screen${iOS ? '' : '. Your attendance is already there'}`, iOS && S.subjects.length ? 'Open it, tap <b>I have a backup file</b> and pick the file' : '', 'Check it all looks right, then delete this one'].filter(Boolean);
+    sheet = { moved: true }; $('sheet').style.transform = '';
+    $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div>
+      <div class="row"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:15px"><div class="grow"><h2>TalliCat has moved</h2><p class="soft">This copy still works, but it won\u2019t get anything new.</p></div></div>
+      <ol class="steps">${steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>
+      <div class="btns"><button class="btn" data-act="copyLink">Copy link</button>${iOS && S.subjects.length ? '<button class="btn main" data-act="backup">Back up</button>' : ''}</div><button class="link" data-act="closeSheet">Not now</button>`;
+    $('sheet').tabIndex = -1; $('sheet').showModal(); $('sheet').focus();
+  }
+
   /* ---------- screens ---------- */
   function subjectRows(rows, mid, live) {
     return rows.map((r, i) => `<div class="edit"><div class="row">
@@ -550,6 +569,7 @@
       S = L.fresh(today); save(); view = 'day'; date = picked = today; render(true);
     },
     backup, restore,
+    copyLink() { navigator.clipboard.writeText('https://' + newLink + '/').then(() => toast('Link copied'), () => toast(newLink)); },
     async install() { const e = installEvent; M.hide($('sheet')); if (e) { e.prompt(); const c = await e.userChoice; if (c && c.outcome === 'accepted') installEvent = null; } },
     howInstall() { askInstall(true); },
     noInstall() { try { localStorage.setItem(NOASK, '1'); } catch (e) { /* it will ask again */ } M.hide($('sheet')); toast('Okay. It\u2019s in Settings if you change your mind.'); },
@@ -617,7 +637,7 @@
   window.addEventListener('storage', (e) => { if (e.key === STORE) { S = load(); plan = loadPlan(); if ($('sheet').open) $('sheet').close(); render(); } });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; if (sheet && sheet.install && $('sheet').open) drawInstall(); else askInstall(); });
   window.addEventListener('appinstalled', () => { installEvent = null; if ($('sheet').open) M.hide($('sheet')); });
-  setTimeout(askInstall, 900);
+  setTimeout(askInstall, 900); setTimeout(checkMove, 400);
 
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller;
