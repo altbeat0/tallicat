@@ -10,6 +10,7 @@ No build step and no dependencies. GitHub Pages serves the files as they are.
 | `logic.js` | Dates and attendance maths, with no screen code |
 | `app.js` | Screens, taps and saving |
 | `motion.js` | Animation and gestures |
+| `cat.js` | The cat: positions, faces and what it says |
 | `styles.css` | Look |
 | `sw.js` | Offline copy of the app |
 | `icons/` | App icons and the link preview picture |

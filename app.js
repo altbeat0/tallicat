@@ -63,7 +63,7 @@
     const arc = (r, color, name) => (r > 0 ? `<circle data-ring="${name}" cx="50" cy="50" r="42" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(Math.min(1, r) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : '');
     const color = !x.t || x.ok ? 'var(--ring-ok)' : x.pct >= S.min ? 'var(--ring-mid)' : 'var(--ring-low)';
     const g = S.need / 100 * 2 * Math.PI - Math.PI / 2, p = (r) => (50 + r * Math.cos(g)).toFixed(1) + ' ' + (50 + r * Math.sin(g)).toFixed(1);
-    return `<div class="ring" style="--s:${size}px;font-size:${font}px"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--track)" stroke-width="${w}"/>${x.t && x.m ? arc((x.a + x.m) / x.t, 'var(--ring-med)', (x.id || 'all') + '-med') : ''}${x.t ? arc(x.a / x.t, color, x.id || 'all') : ''}<path d="M${p(35)}L${p(49)}" stroke="var(--ink)" stroke-width="3.500" stroke-linecap="round"/></svg><span>${x.t ? x.pct + '%' : '\u2013'}</span></div>`;
+    return `<div class="ring" style="--s:${size}px;font-size:${font}px"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--track)" stroke-width="${w}"/>${x.t && x.m ? arc((x.a + x.m) / x.t, 'var(--ring-med)', (x.id || 'all') + '-med') : ''}${x.t ? arc(x.a / x.t, color, x.id || 'all') : ''}<path d="M${p(35)}L${p(49)}" stroke="var(--ink)" stroke-width="3.500" stroke-linecap="round"/></svg><span ${x.t ? `data-n="${x.pct}" data-k="${x.id || 'all'}"` : ''}>${x.t ? x.pct + '%' : '\u2013'}</span></div>`;
   }
 
   function advice(x) {
@@ -73,11 +73,30 @@
     return x.miss ? 'Can miss ' + x.miss : 'Can\u2019t miss any';
   }
 
-  function installCard() {
-    if (standalone) return '';
-    if (installEvent) return `<div class="note blue"><p>Install TallyKitten so it opens like an app and works offline.</p><button class="link" data-act="install">Install</button></div>`;
-    if (iOS) return `<div class="note blue"><b>Add it to your Home Screen first.</b> In Safari, tap Share, then \u201cAdd to Home Screen\u201d, and open it from there. Do this before entering anything, because what you type in Safari may not carry over.</div>`;
-    return '';
+  /* ---------- "add it to your Home Screen" ----------
+     Comes up each time the site is opened in a browser, until someone says not to show it again. */
+  const NOASK = 'tallykitten:noinstall', android = /Android/.test(navigator.userAgent);
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|Snapchat|Line\/|LinkedInApp|Twitter/.test(navigator.userAgent);
+  const shareIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px"><path d="M12 3v12M8 6.500L12 3l4 3.500M7 10H5v11h14V10h-2"/></svg>';
+  let asked = false;
+  function askInstall(always) {
+    if (standalone || $('sheet').open || (!always && asked)) return;
+    if (!always) {
+      if (!(iOS || android || installEvent)) return;
+      try { if (localStorage.getItem(NOASK)) return; } catch (e) { /* ask anyway */ }
+    }
+    asked = true; sheet = { install: true }; $('sheet').style.transform = ''; drawInstall(); $('sheet').tabIndex = -1; $('sheet').showModal(); $('sheet').focus();
+  }
+  function drawInstall() {
+    const steps = inApp ? [`Tap the <b>\u22EF</b> menu at the top of this screen`, `Choose <b>Open in ${iOS ? 'Safari' : 'Chrome'}</b> or <b>Open in browser</b>`, 'Then add it to your Home Screen from there']
+      : iOS ? [`Tap <b>Share</b> ${shareIcon}. If you can\u2019t see it, tap <b>\u22EF</b> first`, 'Choose <b>Add to Home Screen</b>', 'Open TallyKitten from your Home Screen']
+        : ['Open your browser\u2019s menu <b>\u22EE</b>', 'Choose <b>Install app</b> or <b>Add to Home screen</b>', 'Open TallyKitten from there'];
+    const has = S.subjects.length && iOS && !inApp;
+    $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div>
+      <div class="row"><img src="icons/icon-192.png" alt="" width="64" height="64" style="border-radius:15px"><div class="grow"><h2>Put TallyKitten on your Home Screen</h2><p class="soft">It opens like an app, works offline and keeps your attendance safer.</p></div></div>
+      ${installEvent ? '<button class="btn main" data-act="install">Install</button>' : `<ol class="steps">${steps.map((x) => `<li><span>${x}</span></li>`).join('')}</ol>`}
+      ${has ? '<div class="note row"><span class="grow">You already have attendance here. Back it up first, then restore it in the new app.</span><button class="btn pill" data-act="backup">Back up</button></div>' : iOS && !inApp ? '<p class="soft">Do this before you enter anything. What you type here may not carry over.</p>' : ''}
+      <div class="btns"><button class="btn" data-act="noInstall">Don\u2019t show me this again</button><button class="btn ${installEvent ? '' : 'main'}" data-act="closeSheet">Not now</button></div>`;
   }
 
   /* ---------- screens ---------- */
@@ -91,7 +110,6 @@
 
   function setup() {
     return `<h1 style="margin-top:8px">What subjects do you have?</h1>
-      ${installCard()}
       <div class="set">${subjectRows(draft.rows, draft.mid, false)}</div>
       <button class="btn dash" data-act="addRow">Add a subject</button>
       <button class="switch" role="switch" aria-checked="${draft.mid}" data-act="mid"><i></i><span>The semester has already started</span></button>
@@ -252,7 +270,7 @@
 
   function settingsScreen() {
     return `<div class="head"><button class="round" data-act="tab" data-v="subjects" aria-label="Back">${icon.back}</button><h1>Settings</h1><span style="width:44px"></span></div>
-      ${installCard()}
+      ${standalone ? '' : '<button class="btn main" data-act="howInstall">Add to Home Screen</button>'}
       <section class="card set"><h2>Subjects</h2>${subjectRows(S.subjects.map((x) => ({ name: x.name, a: x.a0 || '', t: x.t0 || '' })), showTotals, true)}<button class="btn dash" data-act="addSubject">Add a subject</button><button class="switch" role="switch" aria-checked="${showTotals}" data-act="totals"><i></i><span>Edit totals from before ${shortDate(S.created)}</span></button></section>
       <section class="card set"><h2>Usual week</h2><p class="soft">How many lectures each day normally has. Tap a day to change it.</p><div class="week7">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="chip day7 ${S.timetable[d].length ? '' : 'none'}" data-act="weekday" data-v="${d}" aria-label="${DAYS[d]}, ${plural(S.timetable[d].length, 'lecture')}"><span>${DAYS[d].slice(0, 3)}</span><b>${S.timetable[d].length || 'off'}</b></button>`).join('')}</div></section>
       <section class="card set"><h2>Attendance rule</h2>
@@ -263,6 +281,7 @@
         <button class="btn" data-act="newSemester">Start a new semester</button>
         ${S.past.slice().reverse().map((p) => `<details><summary>${shortDate(p.from)} to ${shortDate(p.to)}: ${L.round(p.a, p.t)}%</summary>${p.rows.map((r) => `<p class="soft">${esc(r.name)}: ${r.a} of ${r.t}${r.t ? ', ' + L.exact(r.a, r.t) : ''}</p>`).join('')}</details>`).join('')}</section>
       <section class="card set"><h2>Backup</h2><p class="soft">Your attendance is only saved on this phone. Keep a backup in case you lose it or change phones.${S.backup ? ` Last backup: ${shortDate(S.backup)}.` : ''}</p><div class="btns"><button class="btn main" data-act="backup">Save a backup</button><button class="btn" data-act="restore">Restore</button></div></section>
+      <section class="card"><button class="switch" role="switch" aria-checked="${S.quiet}" data-act="quiet"><i></i><span>Quiet cat<br><small class="soft">It only reacts when you poke it</small></span></button></section>
       <button class="btn warn" data-act="reset">Delete everything</button>
       <p class="soft" style="text-align:center">developed by @umr.salim</p>`;
   }
@@ -283,7 +302,7 @@
       if (b.dataset.v === view || (view === 'settings' && b.dataset.v === 'subjects')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
     el.scrollTop = top ? 0 : y;
-    M.rings(page);
+    M.rings(page); M.numbers(page);
     if (from) M.enter(from.what ? page.querySelector(from.what) : page, from.x || 0, from.y || 0);
     else if (top) M.enter(page, 0, 10);
     edge();
@@ -342,7 +361,10 @@
     const fell = after.subjects.find((x) => x.t > 3 && !x.ok && was[x.id].ok && was[x.id].t), rose = after.subjects.find((x) => x.ok && was[x.id].t && !was[x.id].ok);
     if (fell) return Cat.worried(`${fell.name} is under ${S.need}%!`);
     if (rose) return Cat.relieved(`${rose.name} is back to ${S.need}%`);
-    if (v && view === 'day' && date === today && L.dayInfo(S, today, today).left === 0) return Cat.done();
+    if (v && view === 'day' && date === today && L.dayInfo(S, today, today).left === 0) {
+      const n = L.streak(S, today);
+      return Cat.done(n >= 3 ? `all done! ${n} days in a row` : 'all done!');
+    }
     if (v === 'yes') Cat.attended(); else if (v === 'no') Cat.missed();
   }
   // What the cat says when poked. Useful first, silly after.
@@ -354,7 +376,11 @@
       if (i.kind !== 'holiday' && i.total && i.left) out.push('mark today?');
       if (low) out.push(!low.ok ? low.name + ' needs you' : low.miss ? 'you can nap a bit' : 'don\u2019t skip ' + low.name);
     }
-    return out.concat(['mrrp?', '5 more minutes', 'pet me instead']);
+    const n = L.streak(S, today), h = new Date().getHours();
+    if (!planning() && n >= 3) out.push(`${n} days filled in a row`);
+    if (S.end >= today) { const d = Math.round((L.parse(S.end) - L.parse(today)) / 864e5); out.push(d ? `${plural(d, 'day')} to go` : 'last day!'); }
+    out.push(h < 5 ? 'it\u2019s so late' : h < 9 ? 'coffee first' : h < 13 ? 'which lecture is this?' : h < 16 ? 'lunch was good' : h < 20 ? 'long day, huh' : 'bedtime soon');
+    return out.concat(['mrrp?', 'scratch my chin', 'I object', '5 more minutes', 'pet me instead', 'no further questions']);
   }
   function startPlan() {
     plan = L.planCopy(S, null, today);
@@ -452,10 +478,10 @@
       toast('Day cleared', () => { if (view !== v) return; now().days[k] = JSON.parse(old); save(); render(); });
     },
     fullDay() { change(onDay(), (d) => { d.l = S.subjects.map((x) => ({ s: x.id, u: null, st: '' })); }); },
-    holiday(b) { flag(b.dataset.k, 'h'); },
+    holiday(b) { const k = b.dataset.k; flag(k, 'h'); if ((now().days[k] || {}).h) Cat.holiday(); if (k === today) Cat.settle(); },
     medical(b) { flag(b.dataset.k, 'med'); },
     togglePlan() {
-      if (!plan) { startPlan(); return render(); }
+      if (!plan) { startPlan(); render(); return Cat.planning(); }
       const old = L.planDays(plan, today);
       plan = null; picked = today; month = today.slice(0, 7); save(); render();
       if (Object.keys(old).some((k) => old[k].l)) toast('Plan cleared', () => { plan = L.planCopy(S, old, today); view = 'calendar'; picked = Object.keys(old).sort()[0]; month = picked.slice(0, 7); save(); render(); });
@@ -499,7 +525,7 @@
     mid() { draft.mid = !draft.mid; render(); },
     start() {
       const rows = draft.rows.filter((r) => r.name.trim());
-      if (!rows.length) { $('screen').querySelector('[data-in=name]').focus(); return toast('Type at least one subject.'); }
+      if (!rows.length) { const first = $('screen').querySelector('[data-in=name]'); first.focus(); M.shake(first); return toast('Type at least one subject.'); }
       S.created = today;
       rows.forEach((r) => L.addSubject(S, r.name.trim(), draft.mid ? +r.a || 0 : 0, draft.mid ? +r.t || 0 : 0));
       draft = { rows: Array.from({ length: 5 }, () => ({ name: '', a: '', t: '' })), mid: false };
@@ -524,16 +550,19 @@
       S = L.fresh(today); save(); view = 'day'; date = picked = today; render(true);
     },
     backup, restore,
-    async install() { const e = installEvent; installEvent = null; if (e) { e.prompt(); await e.userChoice; } render(); }
+    async install() { const e = installEvent; M.hide($('sheet')); if (e) { e.prompt(); const c = await e.userChoice; if (c && c.outcome === 'accepted') installEvent = null; } },
+    howInstall() { askInstall(true); },
+    noInstall() { try { localStorage.setItem(NOASK, '1'); } catch (e) { /* it will ask again */ } M.hide($('sheet')); toast('Okay. It\u2019s in Settings if you change your mind.'); },
+    quiet() { S.quiet = !S.quiet; save(); render(); }
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (b && !b.disabled) acts[b.dataset.act](b);
   });
   $('screen').addEventListener('scroll', edge, { passive: true });
-  Cat.init($('cat'), catLines);
+  Cat.init($('cat'), { lines: catLines, quiet: () => S.quiet, dayOff: () => new Date().getDay() === 0 || !!(S.days[today] || {}).h });
   M.pullToClose($('sheet'));
-  M.bounce($('screen'), $('page'), iOS);
+  M.bounce($('screen'), $('page'), iOS, () => Cat.whee());
   M.swipe($('screen'), (d) => {
     const b = { dataset: { v: String(d) } };
     if (!S.subjects.length) return;
@@ -586,7 +615,9 @@
   setInterval(newDay, 30000);
   // If the app is open twice, the other copy's changes show up here.
   window.addEventListener('storage', (e) => { if (e.key === STORE) { S = load(); plan = loadPlan(); if ($('sheet').open) $('sheet').close(); render(); } });
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; if (!S.subjects.length || view === 'settings') render(); });
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; if (sheet && sheet.install && $('sheet').open) drawInstall(); else askInstall(); });
+  window.addEventListener('appinstalled', () => { installEvent = null; if ($('sheet').open) M.hide($('sheet')); });
+  setTimeout(askInstall, 900);
 
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller;

@@ -145,7 +145,7 @@ test('removing a subject clears it everywhere', () => {
 test('backups survive a round trip and junk is refused', () => {
   const { s, id } = make([['A', 3, 4], ['B']]);
   s.days[T] = { l: [{ s: id.A, u: id.B, st: 'no' }], med: true, at: 5 };
-  s.end = '2027-04-30'; s.backup = '2027-01-10';
+  s.end = '2027-04-30'; s.backup = '2027-01-10'; s.quiet = true;
     assert.deepEqual(L.clean(JSON.parse(JSON.stringify(s)), T), s);
   for (const x of [null, 1, {}, { v: 1, subjects: [] }]) assert.equal(L.clean(x, T), null);
   const bad = L.clean({ v: 2, subjects: [{ id: '"><img>', name: 'x' }, { id: 'ok', name: 'y', a0: 5, t0: 2 }], days: { nope: {}, '2027-02-31': { h: 1 } } }, T);
@@ -185,4 +185,14 @@ test('a weekday can have no college, or two lectures of a subject', () => {
   assert.deepEqual(s.timetable[3], [id.A, id.A, id.B]);
   L.setUsual(s, 3, id.A, 1);
   assert.deepEqual(s.timetable[3], [id.A, id.B]);
+});
+
+test('counts days filled in in a row', () => {
+  const { s, id } = make([['A']]);
+  const mark = (k) => { s.days[k] = { l: [{ s: id.A, u: id.A, st: 'no' }] }; };
+  assert.equal(L.streak(s, T), 0);
+  ['2027-01-15', '2027-01-16', '2027-01-18', '2027-01-19'].forEach(mark); // over a Sunday, today still open
+  assert.equal(L.streak(s, T), 4);
+  s.days[T] = { h: true };
+  assert.equal(L.streak(s, T), 4);
 });

@@ -12,7 +12,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; touch-action:
 button { transition: transform .16s cubic-bezier(.3, 1.4, .5, 1), background-color .18s, border-color .18s; }
 button:active:not(:disabled) { transform: scale(.95); transition-duration: .05s; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
-#screen:focus { outline: none; }
+#screen:focus, #sheet:focus { outline: none; }
 h1, h2, h3, p { margin: 0; text-wrap: pretty; }
 h1 { font-size: 22px; font-weight: 900; line-height: 1.2; text-wrap: balance; }
 h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
@@ -21,7 +21,7 @@ h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
 .grow { flex: 1; min-width: 0; }
 
 /* The page runs the full height. The cat and the tab bar float over it. */
-#app { --bar: calc(62px + env(safe-area-inset-bottom)); --cat: 46px; position: relative; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; }
+#app { --bar: calc(62px + env(safe-area-inset-bottom)); --cat: 58px; position: relative; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; }
 #app.setup { --bar: env(safe-area-inset-bottom); }
 #screen { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; scroll-padding: 80px 0 calc(var(--bar) + var(--cat) + 12px); scrollbar-width: none; }
 #screen::-webkit-scrollbar { display: none; }
@@ -33,19 +33,30 @@ h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
 /* Content softens as it passes behind the cat, so there is no hard edge. */
 #fade { position: absolute; left: 0; right: 0; bottom: var(--bar); height: 44px; pointer-events: none; background: linear-gradient(rgba(255, 246, 229, 0), rgba(255, 246, 229, .9)); }
 #cat { position: absolute; left: 0; right: 0; bottom: var(--bar); line-height: 0; pointer-events: none; }
-#cat svg { display: block; width: 60%; height: auto; margin: 0 auto; }
+#cat > svg { display: block; width: 76%; height: auto; margin: 0 auto; transform-origin: 50% 100%; }
 #cat path, #cat ellipse { pointer-events: visiblePainted; cursor: pointer; }
-@media (max-height: 740px) { #app { --cat: 38px; } #cat svg { width: 50%; } }
+@media (max-height: 740px) { #app { --cat: 46px; } #cat > svg { width: 60%; } }
 @media (max-height: 520px) { #app { --cat: 0px; } #cat, #fade { display: none; } }
 .tail { transform-origin: 330px 100px; animation: sway 4.5s ease-in-out infinite; }
 .body { transform-origin: 200px 104px; animation: breathe 3.6s ease-in-out infinite; }
 .catface { transform-origin: 78px 100px; animation: nod 3.6s ease-in-out .3s infinite; }
 .zzz text { opacity: 0; animation: snore 4.8s ease-out infinite; } .zzz text:nth-child(2) { animation-delay: .7s; } .zzz text:nth-child(3) { animation-delay: 1.4s; }
-.f, .wear { display: none; }
+.f, .wear, .pose { display: none; }
+#cat { --hx: 27%; } #cat[data-pose=loaf] { --hx: 40%; } #cat[data-pose=curl] { --hx: 42%; } #cat[data-pose=belly] { --hx: 31%; } #cat[data-pose=stretch] { --hx: 36%; }
+[data-pose=lie] [data-p=lie], [data-pose=loaf] [data-p=loaf], [data-pose=curl] [data-p=curl], [data-pose=belly] [data-p=belly], [data-pose=stretch] [data-p=stretch] { display: block; }
+[data-pose=loaf] .facepos, [data-pose=loaf] .zzz { transform: translate(66px, -3px); }
+[data-pose=curl] .facepos { transform: translate(76px, 6px) translate(78px, 70px) rotate(-9deg) translate(-78px, -70px); } [data-pose=curl] .zzz { transform: translate(110px, -14px); }
+[data-pose=belly] .facepos { transform: translate(78px, 66px) rotate(180deg) translate(-78px, -66px) translate(-22px, 6px); } [data-pose=belly] .zzz { transform: translate(-6px, -8px); }
+[data-pose=stretch] .facepos { transform: translate(44px, 8px); } [data-pose=stretch] .zzz { transform: translate(40px, 6px); }
+.paws { transform-origin: 240px 60px; animation: air 5.5s ease-in-out infinite; } @keyframes air { 0%, 60%, 100% { transform: none; } 70%, 85% { transform: translateX(3px) rotate(2deg); } 78% { transform: translateX(-3px) rotate(-2deg); } }
+.night:not([data-wear]) .cap { display: block; }
+.visitor { position: absolute; left: 0; bottom: 96%; width: 26px; height: 21px; } .visitor svg { width: 100%; height: 100%; overflow: visible; } .wings { transform-origin: 14px 11px; animation: flap .22s ease-in-out infinite alternate; } @keyframes flap { to { transform: scaleX(.35); } }
+.firefly { width: 9px; height: 9px; border-radius: 5px; background: #F6D35B; box-shadow: 0 0 9px 4px rgba(246, 211, 91, .55); }
+.print { position: absolute; width: 20px; height: 20px; opacity: 0; } .print svg { width: 100%; height: 100%; }
 [data-face=sleep] .sleep, [data-face=up] .up, [data-face=happy] .happy, [data-face=peek] .peek, [data-face=shock] .shock, [data-wear=specs] .specs, [data-wear=shades] .shades { display: block; }
 #cat:not([data-face=sleep]) .zzz { opacity: 0; } [data-face=happy] .tail, [data-face=shock] .tail { animation-duration: 1.2s; }
 .look { transition: transform .18s ease-out; }
-#say { position: absolute; left: 34%; bottom: calc(100% - 14px); max-width: 60%; padding: 6px 12px; border-radius: 15px 15px 15px 4px; background: #FFFDF7; border: 2px solid #5B4034; font-size: 14px; line-height: 1.25; opacity: 0; visibility: hidden; }
+#say { position: absolute; left: calc(var(--hx) + 7%); bottom: calc(100% - 12px); width: max-content; max-width: calc(90% - var(--hx)); padding: 6px 12px; border-radius: 15px 15px 15px 4px; background: #FFFDF7; border: 2px solid #5B4034; font-size: 14px; line-height: 1.25; opacity: 0; visibility: hidden; }
 #say.on { opacity: 1; visibility: visible; } #say.on ~ svg .zzz { opacity: 0; }
 .heart { position: absolute; bottom: 62%; font-style: normal; font-size: 19px; line-height: 1; color: #E8786A; opacity: 0; }
 @keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(6deg); } }
@@ -167,3 +178,4 @@ details summary { min-height: 44px; display: flex; align-items: center; cursor: 
 .quiet { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 4px; } .quiet button { min-height: 44px; padding: 0 12px; font-size: 15px; font-weight: 800; color: var(--link); } .quiet button[aria-pressed=true] { background: var(--lav); border-radius: 14px; }
 .holiday { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px; border-radius: 20px; font-size: 16px; } .holiday .btn { background: var(--card); margin-top: 4px; }
 button.sub { width: 100%; } .lines { display: flex; flex-direction: column; gap: 8px; } .lines b { font-weight: 900; }
+.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; } .steps li { counter-increment: s; display: flex; align-items: center; gap: 12px; } .steps li::before { content: counter(s); width: 32px; height: 32px; flex-shrink: 0; border-radius: 16px; background: var(--blue); display: grid; place-items: center; font-weight: 900; } .steps b { font-weight: 900; }

@@ -30,7 +30,7 @@
   const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function fresh(today) {
-    return { v: 2, created: today, subjects: [], timetable: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }, days: {}, need: 70, min: 65, end: '', backup: '', past: [] };
+    return { v: 2, created: today, subjects: [], timetable: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }, days: {}, need: 70, min: 65, end: '', backup: '', quiet: false, past: [] };
   }
 
   function addSubject(s, name, a0, t0) {
@@ -83,6 +83,18 @@
       if (!d.h && lecturesFor(s, k).some((x) => !x.st)) out.push(k);
     }
     return out;
+  }
+
+  // How many days in a row, up to today, are filled in. Days without college don't break it.
+  function streak(s, today) {
+    let n = 0, k = today;
+    for (let i = 0; i < 400; i++, k = addDays(k, -1)) {
+      const d = s.days[k] || {}, list = lecturesFor(s, k);
+      if (d.h || !list.length) continue;
+      if (list.every((x) => x.st)) n++;
+      else if (k !== today) break;
+    }
+    return n;
   }
 
   // Sets how many lectures of a subject a weekday usually has.
@@ -192,6 +204,7 @@
     s.min = Math.min(pc(raw.min, 65), s.need);
     s.end = isKey(raw.end) ? raw.end : '';
     s.backup = isKey(raw.backup) ? raw.backup : '';
+    s.quiet = raw.quiet === true;
     if (Array.isArray(raw.past)) s.past = raw.past.slice(-20).filter((p) => p && isKey(p.from) && isKey(p.to)).map((p) => ({ from: p.from, to: p.to, a: num(p.a), t: num(p.t), rows: (Array.isArray(p.rows) ? p.rows : []).slice(0, 40).map((r) => ({ name: String((r && r.name) || '').slice(0, 40), a: num(r && r.a), t: num(r && r.t) })) }));
     return s;
   }
@@ -199,12 +212,12 @@
   function newSemester(s, today) {
     const st = stats(s), keys = Object.keys(s.days).filter((k) => s.days[k].l).sort();
     const n = fresh(today);
-    n.need = s.need; n.min = s.min; n.backup = s.backup; n.past = s.past.slice();
+    n.need = s.need; n.min = s.min; n.backup = s.backup; n.quiet = s.quiet; n.past = s.past.slice();
     if (st.overall.t) n.past.push({ from: keys[0] && keys[0] < s.created ? keys[0] : s.created, to: today, a: st.overall.a, t: st.overall.t, rows: st.subjects.map((x) => ({ name: x.name, a: x.a, t: x.t })) });
     return n;
   }
 
-  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, gaps, setUsual, totals, stats, planCopy, planDays, remaining, missBySemesterEnd, clean, newSemester };
+  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, gaps, streak, setUsual, totals, stats, planCopy, planDays, remaining, missBySemesterEnd, clean, newSemester };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TK = api;
 })(typeof self !== 'undefined' ? self : this);
