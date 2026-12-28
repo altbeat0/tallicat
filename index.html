@@ -2,15 +2,6 @@
 <html lang="en">
 <head>
   
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-SD2JP5VNN7"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-SD2JP5VNN7');
-</script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, user-scalable=no">
@@ -18,13 +9,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="TallyCat">
+  <meta name="apple-mobile-web-app-title" content="TallyKitten">
   <link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
-  <title>TallyCat</title>
+  <title>TallyKitten</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>
   <style>
     /* GENERAL STYLES & RESET */
@@ -744,8 +735,8 @@
   <!-- PWA Installation Modal -->
   <div id="pwaInstallModal" class="modal">
     <div class="modal-content pwa-modal-content">
-      <h3 class="pwa-modal-title">install tallycat</h3>
-      <p class="pwa-modal-desc">add tallycat to your home screen for a seamless native experience.</p>
+      <h3 class="pwa-modal-title">install tallykitten</h3>
+      <p class="pwa-modal-desc">add tallykitten to your home screen for a seamless native experience.</p>
       <div class="pwa-steps">
         <div class="pwa-step-item">
           <strong>iOS (Safari):</strong> tap the <strong>Share</strong> button and select <strong>"Add to Home Screen"</strong>.
@@ -775,7 +766,7 @@
         const now = new Date();
         if (now.getHours() === 0 && now.getMinutes() === 0) {
           document.querySelectorAll('.marking-status').forEach(status => status.classList.remove('visible'));
-          localStorage.removeItem('markingTimestamps');
+          localStorage.removeItem('tallykitten:markingTimestamps');
         }
       }, 60000);
     };
@@ -784,7 +775,7 @@
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
                           window.navigator.standalone === true ||
                           (document.referrer && document.referrer.includes('android-app://'));
-      const dismissed = localStorage.getItem('pwaPromptDismissed');
+      const dismissed = localStorage.getItem('tallykitten:pwaPromptDismissed');
       if (!isStandalone && !dismissed) {
         setTimeout(() => {
           const modal = document.getElementById('pwaInstallModal');
@@ -796,13 +787,13 @@
     function closePwaInstallModal() {
       const modal = document.getElementById('pwaInstallModal');
       if (modal) modal.style.display = 'none';
-      localStorage.setItem('pwaPromptDismissed', 'true');
+      localStorage.setItem('tallykitten:pwaPromptDismissed', 'true');
     }
     
     function restoreSubjectCardsFromStorage() {
-      const savedData = JSON.parse(localStorage.getItem('attendanceData') || '{}');
+      const savedData = JSON.parse(localStorage.getItem('tallykitten:attendanceData') || '{}');
       let subjectKeys = Object.keys(savedData);
-      let subjectCount = parseInt(localStorage.getItem('subjectCount'));
+      let subjectCount = parseInt(localStorage.getItem('tallykitten:subjectCount'));
       if (!subjectCount && subjectKeys.length > 0) {
         subjectCount = subjectKeys.length;
       }
@@ -1002,15 +993,15 @@
           total: card.querySelector('.total').textContent
         };
       });
-      localStorage.setItem('attendanceData', JSON.stringify(data));
+      localStorage.setItem('tallykitten:attendanceData', JSON.stringify(data));
       // Also save subject count
-      localStorage.setItem('subjectCount', document.querySelectorAll('.subject-card').length);
+      localStorage.setItem('tallykitten:subjectCount', document.querySelectorAll('.subject-card').length);
     }
     
     function saveMedicalDates() {
       const dates = Array.from(document.querySelectorAll('#medicalDatesList li'))
         .map(li => li.getAttribute('data-date'));
-      localStorage.setItem('medicalDates', JSON.stringify(dates));
+      localStorage.setItem('tallykitten:medicalDates', JSON.stringify(dates));
     }
     
     function addMedicalDate(dateStr) {
@@ -1085,13 +1076,13 @@
       const markingStatus = card.querySelector('.marking-status');
       markingStatus.classList.add('visible');
       const subject = card.dataset.subject;
-      const markings = JSON.parse(localStorage.getItem('markingTimestamps') || '{}');
+      const markings = JSON.parse(localStorage.getItem('tallykitten:markingTimestamps') || '{}');
       markings[subject] = new Date().toISOString();
-      localStorage.setItem('markingTimestamps', JSON.stringify(markings));
+      localStorage.setItem('tallykitten:markingTimestamps', JSON.stringify(markings));
     }
     
     function checkAndResetMarkings() {
-      const markings = JSON.parse(localStorage.getItem('markingTimestamps') || '{}');
+      const markings = JSON.parse(localStorage.getItem('tallykitten:markingTimestamps') || '{}');
       Object.entries(markings).forEach(([subject, timestamp]) => {
         const date = new Date(timestamp);
         const card = document.querySelector(`[data-subject="${subject}"]`);
@@ -1106,7 +1097,7 @@
     
     function setBaselineAttendanceData() {
       const today = new Date().toISOString().split('T')[0];
-      const storedBaseline = localStorage.getItem('baselineAttendanceData');
+      const storedBaseline = localStorage.getItem('tallykitten:baselineAttendanceData');
       if (storedBaseline) {
         const baselineData = JSON.parse(storedBaseline);
         if (baselineData.date === today) return;
@@ -1119,11 +1110,11 @@
           total: parseInt(card.querySelector('.total').textContent)
         };
       });
-      localStorage.setItem('baselineAttendanceData', JSON.stringify(baselineData));
+      localStorage.setItem('tallykitten:baselineAttendanceData', JSON.stringify(baselineData));
     }
     
     function resetTodayAttendance() {
-      const baselineDataStr = localStorage.getItem('baselineAttendanceData');
+      const baselineDataStr = localStorage.getItem('tallykitten:baselineAttendanceData');
       if (!baselineDataStr) {
         alert("No baseline data found.");
         return;
@@ -1145,12 +1136,12 @@
       document.querySelectorAll('.marking-status').forEach(status => {
         status.classList.remove('visible');
       });
-      localStorage.removeItem('markingTimestamps');
+      localStorage.removeItem('tallykitten:markingTimestamps');
       alert("attendance for today has been reset to baseline");
     }
     
     function loadData() {
-      const savedData = localStorage.getItem('attendanceData');
+      const savedData = localStorage.getItem('tallykitten:attendanceData');
       if (savedData) {
         const data = JSON.parse(savedData);
         Object.entries(data).forEach(([subject, values]) => {
@@ -1163,7 +1154,7 @@
           }
         });
       }
-      const savedDates = localStorage.getItem('medicalDates');
+      const savedDates = localStorage.getItem('tallykitten:medicalDates');
       if (savedDates) {
         const dates = JSON.parse(savedDates);
         const list = document.getElementById('medicalDatesList');
@@ -1255,7 +1246,7 @@
           total: parseInt(card.querySelector('.total').textContent)
         };
       });
-      localStorage.setItem('baselineAttendanceData', JSON.stringify(baselineData));
+      localStorage.setItem('tallykitten:baselineAttendanceData', JSON.stringify(baselineData));
       alert("current attendance saved as baseline");
     }
     
@@ -1376,7 +1367,7 @@
         }
       }
       // Save subject count
-      localStorage.setItem('subjectCount', newCount);
+      localStorage.setItem('tallykitten:subjectCount', newCount);
       saveData();
       updateOverallAttendance();
       closeSettingsModal();
@@ -1392,10 +1383,10 @@
     }
     
     function resetAllData() {
-      localStorage.removeItem('attendanceData');
-      localStorage.removeItem('medicalDates');
-      localStorage.removeItem('markingTimestamps');
-      localStorage.removeItem('baselineAttendanceData');
+      localStorage.removeItem('tallykitten:attendanceData');
+      localStorage.removeItem('tallykitten:medicalDates');
+      localStorage.removeItem('tallykitten:markingTimestamps');
+      localStorage.removeItem('tallykitten:baselineAttendanceData');
       document.querySelectorAll('.subject-card').forEach(card => {
         card.querySelector('.attended').textContent = '0';
         card.querySelector('.total').textContent = '0';
@@ -1417,7 +1408,7 @@
       window.addEventListener('load', function() {
         // Inline service worker code as a blob
         var swCode = `
-          const CACHE_NAME = 'tallycat-cache-v12';
+          const CACHE_NAME = 'tallykitten-cache-v1';
           const urlsToCache = [
             './',
             'index.html',
@@ -1440,7 +1431,7 @@
             event.waitUntil(
               caches.keys().then(keys =>
                 Promise.all(
-                  keys.filter(key => key !== CACHE_NAME)
+                  keys.filter(key => key.startsWith('tallykitten-') && key !== CACHE_NAME)
                       .map(key => caches.delete(key))
                 )
               )

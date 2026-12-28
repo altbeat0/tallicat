@@ -1,6 +1,6 @@
 {
-  "name": "TallyCat",
-  "short_name": "TallyCat",
+  "name": "TallyKitten",
+  "short_name": "TallyKitten",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
