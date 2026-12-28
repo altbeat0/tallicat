@@ -3,12 +3,12 @@
    Everything is saved in one object:
    subjects   [{ id, name, a0, t0 }]   a0 of t0 = lectures attended before using the app
    timetable  { 0..6: [subject ids] }  the usual lectures for each weekday, 0 = Sunday
-   days       { "2027-01-20": { l: [{ s, u, st }], p: { subject id: n }, h, med, at } }
+   days       { "2027-01-20": { l: [{ s, u, st }], h, med, at } }
               s = subject that took place, u = the usual subject (null for an extra lecture)
               st = "yes" attended, "no" missed, "off" cancelled, "" not filled in
-              l = what really happened, p = plan: how many lectures of each subject to attend. Plans never count.
               h = holiday, med = medical certificate, at = last marked
-   planTo     last day of the plan, "" for the default */
+
+   Planning ahead works on a separate copy of all this, so it can never touch real attendance. */
 (function (root) {
   'use strict';
 
@@ -30,7 +30,7 @@
   const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   function fresh(today) {
-    return { v: 2, created: today, subjects: [], timetable: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }, days: {}, need: 70, min: 65, end: '', planTo: '', past: [] };
+    return { v: 2, created: today, subjects: [], timetable: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }, days: {}, need: 70, min: 65, end: '', past: [] };
   }
 
   function addSubject(s, name, a0, t0) {
@@ -45,7 +45,6 @@
     for (let d = 0; d <= 6; d++) s.timetable[d] = s.timetable[d].filter((x) => x !== id);
     for (const k of Object.keys(s.days)) {
       const day = s.days[k];
-      if (day.p) { delete day.p[id]; if (!Object.keys(day.p).length) delete day.p; }
       if (day.l) {
         day.l = day.l.filter((x) => x.s !== id).map((x) => (x.u === id ? { ...x, u: null } : x));
         if (!day.l.length) { delete day.l; delete day.med; delete day.at; }
@@ -56,7 +55,7 @@
 
   function tidy(s, k) {
     const d = s.days[k];
-    if (d && !d.l && !d.h && !d.p) delete s.days[k];
+    if (d && !d.l && !d.h) delete s.days[k];
   }
 
   const usualFor = (s, k) => s.timetable[weekday(k)].map((id) => ({ s: id, u: id, st: '' }));
@@ -66,7 +65,7 @@
     const d = s.days[k] || {};
     const list = lecturesFor(s, k);
     const n = (st) => list.filter((x) => x.st === st).length;
-    const info = { yes: n('yes'), no: n('no'), off: n('off'), left: n(''), total: list.length, med: !!d.med, plan: !!d.p, at: d.at || 0, future: k > today, today: k === today };
+    const info = { yes: n('yes'), no: n('no'), off: n('off'), left: n(''), total: list.length, med: !!d.med, at: d.at || 0, future: k > today, today: k === today };
     const first = Object.keys(s.days).filter((x) => s.days[x].l).sort()[0];
     const start = first && first < s.created ? first : s.created;
     if (d.h) info.kind = 'holiday';
@@ -118,78 +117,18 @@
     return { code: x.m && x.mpct >= need ? 'covered' : 'possible', id: x.id };
   }
 
-  /* The plan. Every usual lecture from the next unmarked day up to the last day of the plan will count
-     towards the total, whether attended or not. So for each subject there is one smallest number of
-     lectures to attend that ends at the target. More than that is wasted, fewer falls short. */
-  const planEnd = (s, today) => (s.planTo > today ? s.planTo : s.end > today ? s.end : addDays(today, 30));
-
-  function plan(s, today) {
-    const to = planEnd(s, today), by = totals(s), days = [], n = {}, picked = {};
-    let k = s.days[today] && s.days[today].l && s.days[today].l.some((x) => x.st) ? addDays(today, 1) : today;
-    for (let i = 0; i < 200 && k <= to; i++, k = addDays(k, 1)) {
-      const d = s.days[k] || {}, has = {}, picks = {};
-      for (const x of lecturesFor(s, k)) has[x.s] = (has[x.s] || 0) + 1;
-      if (!Object.keys(has).length) continue;
-      if (!d.h) for (const id of Object.keys(has)) {
-        picks[id] = Math.min(has[id], (d.p && d.p[id]) || 0);
-        n[id] = (n[id] || 0) + has[id];
-        picked[id] = (picked[id] || 0) + picks[id];
-      }
-      days.push({ k, h: !!d.h, has, picks, going: Object.values(picks).some((x) => x > 0) });
+  /* Planning ahead: the real past and today, with made-up days after today.
+     "days" holds only the days after today, which is all that is saved for a plan. */
+  function planCopy(s, days, today) {
+    const c = JSON.parse(JSON.stringify(s));
+    if (days) {
+      for (const k of Object.keys(c.days)) if (k > today) delete c.days[k];
+      const ok = clean({ ...c, days }, today).days;
+      for (const k of Object.keys(ok)) if (k > today) c.days[k] = ok[k];
     }
-    const subjects = s.subjects.filter((x) => n[x.id]).map((x) => {
-      const b = by[x.id], total = b.t + n[x.id], target = Math.max(0, Math.ceil((s.need * total - 100 * b.a) / 100));
-      const can = target <= n[x.id], got = picked[x.id];
-      return { id: x.id, name: x.name, n: n[x.id], target, got, can, short: Math.max(0, Math.min(target, n[x.id]) - got), extra: can ? Math.max(0, got - target) : 0, end: round(b.a + got, total), best: round(b.a + n[x.id], total), later: can ? 0 : mustAttend(b.a, b.t, s.need) };
-    });
-    const sum = (f) => subjects.reduce((x, y) => x + y[f], 0);
-    return { to, days, subjects, short: sum('short'), extra: sum('extra'), got: sum('got'), stuck: subjects.filter((x) => !x.can), going: days.filter((d) => d.going).length, open: days.filter((d) => !d.h).length };
+    return c;
   }
-
-  function setPick(s, k, id, n) {
-    const d = s.days[k] || (s.days[k] = {}), p = { ...(d.p || {}) };
-    if (n > 0) p[id] = n; else delete p[id];
-    if (Object.keys(p).length) d.p = p; else delete d.p;
-    tidy(s, k);
-  }
-
-  // Adds the fewest lectures that reach the target, on as few extra days as it can find.
-  function pickRest(s, today) {
-    const P = plan(s, today), left = {};
-    P.subjects.forEach((x) => { left[x.id] = x.short; });
-    const days = P.days.filter((d) => !d.h).map((d) => ({ ...d, free: Object.fromEntries(Object.keys(d.has).map((id) => [id, d.has[id] - d.picks[id]])) }));
-    const gain = (d, need) => Object.keys(d.free).reduce((x, id) => x + Math.min(d.free[id], need[id] || 0), 0);
-    const take = (d, need) => { for (const id of Object.keys(d.free)) need[id] = Math.max(0, (need[id] || 0) - d.free[id]); };
-    const use = days.filter((d) => d.going), rest = days.filter((d) => !d.going), need = { ...left };
-    use.forEach((d) => take(d, need));
-    const added = [];
-    while (Object.values(need).some((x) => x > 0)) {
-      let best = null, top = 0;
-      for (const d of rest) { const g = added.includes(d) ? 0 : gain(d, need); if (g > top) { top = g; best = d; } }
-      if (!best) break;
-      added.push(best); take(best, need);
-    }
-    // Drop any added day the others can cover between them.
-    for (const d of added.slice()) {
-      const others = use.concat(added.filter((x) => x !== d)), n = { ...left };
-      others.forEach((x) => take(x, n));
-      if (Object.values(n).every((x) => x <= 0)) added.splice(added.indexOf(d), 1);
-    }
-    for (const d of use.concat(added).sort((x, y) => (x.k < y.k ? -1 : 1))) for (const id of Object.keys(d.free)) {
-      const x = Math.min(d.free[id], left[id] || 0);
-      if (x > 0) { left[id] -= x; setPick(s, d.k, id, d.picks[id] + x); }
-    }
-  }
-
-  function clearPlan(s) {
-    for (const k of Object.keys(s.days)) { delete s.days[k].p; tidy(s, k); }
-  }
-
-  // Turns the plan for a day into real attendance, once the day has come.
-  function asPlanned(s, k) {
-    const p = { ...((s.days[k] && s.days[k].p) || {}) };
-    return usualFor(s, k).map((x) => ({ ...x, st: p[x.s] > 0 && p[x.s]-- ? 'yes' : 'no' }));
-  }
+  const planDays = (p, today) => Object.fromEntries(Object.entries(p.days).filter(([k]) => k > today));
 
   // Lectures left per subject, only when a semester end date has been entered.
   function remaining(s, today) {
@@ -226,12 +165,8 @@
       if (!isKey(k) || !d || typeof d !== 'object') continue;
       const o = {};
       const lectures = (list) => (Array.isArray(list) ? list : []).filter((x) => x && ids.has(x.s)).slice(0, 30).map((x) => ({ s: x.s, u: ids.has(x.u) ? x.u : null, st: ['yes', 'no', 'off'].includes(x.st) ? x.st : '' }));
-      const l = lectures(d.l), p = {};
+      const l = lectures(d.l);
       if (l.length) { o.l = l; if (d.med) o.med = true; if (Number.isFinite(d.at)) o.at = d.at; }
-      if (d.p && typeof d.p === 'object') for (const id of Object.keys(d.p)) if (ids.has(id) && num(d.p[id])) p[id] = Math.min(20, num(d.p[id]));
-      // An earlier version kept a plan as a list of lectures.
-      for (const x of lectures(d.f)) if (x.st === 'yes') p[x.s] = (p[x.s] || 0) + 1;
-      if (Object.keys(p).length) o.p = p;
       if (d.h) o.h = true;
       s.days[k] = o;
       tidy(s, k);
@@ -239,7 +174,6 @@
     s.need = pc(raw.need, 70);
     s.min = Math.min(pc(raw.min, 65), s.need);
     s.end = isKey(raw.end) ? raw.end : '';
-    s.planTo = isKey(raw.planTo) ? raw.planTo : '';
     if (Array.isArray(raw.past)) s.past = raw.past.slice(-20).filter((p) => p && isKey(p.from) && isKey(p.to)).map((p) => ({ from: p.from, to: p.to, a: num(p.a), t: num(p.t), rows: (Array.isArray(p.rows) ? p.rows : []).slice(0, 40).map((r) => ({ name: String((r && r.name) || '').slice(0, 40), a: num(r && r.a), t: num(r && r.t) })) }));
     return s;
   }
@@ -252,7 +186,7 @@
     return n;
   }
 
-  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, totals, stats, planEnd, plan, setPick, pickRest, clearPlan, asPlanned, remaining, missBySemesterEnd, clean, newSemester };
+  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, totals, stats, planCopy, planDays, remaining, missBySemesterEnd, clean, newSemester };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TK = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -78,81 +78,40 @@ test('a medical covers the one low subject', () => {
   assert.equal(L.stats(s).verdict.code, 'covered');
 });
 
-const subj = (s, name, today = T) => L.plan(s, today).subjects.find((x) => x.name === name);
-
-test('the plan finds the smallest number of lectures that reaches 70%', () => {
+test('planning never touches real attendance', () => {
   const { s, id } = make([['A', 10, 15], ['B', 17, 20]]);
-  s.planTo = '2027-01-30'; // Wed 20 to Sat 30, no Sunday = 10 days
-  assert.equal(subj(s, 'A').n, 10);
-  assert.equal(subj(s, 'A').target, 8); // 18 of 25 = 72%, 17 of 25 = 68%
-  assert.equal(subj(s, 'B').target, 4); // 21 of 30 = 70%
-  L.setPick(s, '2027-01-21', id.A, 1);
-  assert.equal(subj(s, 'A').short, 7);
-  assert.equal(L.totals(s)[id.A].t, 15); // never counted as real
+  s.days['2027-01-26'] = { h: true };
+  const before = JSON.stringify(s), p = L.planCopy(s, null, T);
+  p.days['2027-01-24'] = { l: [{ s: id.A, u: null, st: 'yes' }, { s: id.B, u: null, st: 'off' }] }; // a Sunday
+  p.days['2027-01-21'] = { l: [{ s: id.A, u: id.A, st: 'yes' }, { s: id.B, u: id.B, st: 'no' }] };
+  assert.equal(JSON.stringify(s), before);
+  assert.deepEqual(L.stats(p).subjects.map((x) => [x.a, x.t]), [[12, 17], [17, 21]]);
 });
 
-test('picking the rest gives nothing more and nothing less', () => {
-  let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
-  for (let i = 0; i < 300; i++) {
-    const rows = Array.from({ length: 1 + rnd(6) }, (_, j) => { const t = rnd(40); return ['S' + j, rnd(t + 1), t]; });
-    const { s, id } = make(rows);
-    s.planTo = L.addDays(T, 1 + rnd(45));
-    if (rnd(3) === 0) s.days[L.addDays(T, 1 + rnd(5))] = { h: true };
-    if (rnd(3) === 0) s.timetable[4].push(id.S0);
-    L.pickRest(s, T);
-    const P = L.plan(s, T);
-    assert.equal(P.short, 0); assert.equal(P.extra, 0);
-    for (const x of P.subjects) {
-      const b = L.totals(s)[x.id], total = b.t + x.n;
-      if (!x.can) { assert.equal(x.got, x.n); assert.ok(100 * (b.a + x.n) < 70 * total); continue; }
-      assert.ok(100 * (b.a + x.got) >= 70 * total);
-      if (x.got) assert.ok(100 * (b.a + x.got - 1) < 70 * total);
-    }
-  }
+test('a saved plan is put back on top of the latest real attendance', () => {
+  const { s, id } = make([['A', 10, 15]]);
+  const p = L.planCopy(s, null, T);
+  p.days['2027-01-21'] = { l: [{ s: id.A, u: id.A, st: 'no' }] };
+  p.days['2027-01-22'] = { l: [{ s: id.A, u: id.A, st: 'yes' }] };
+  const saved = JSON.parse(JSON.stringify(L.planDays(p, T)));
+  // Next day: the 21st really happened, and was attended.
+  s.days['2027-01-21'] = { l: [{ s: id.A, u: id.A, st: 'yes' }] };
+  const q = L.planCopy(s, saved, '2027-01-21');
+  assert.equal(q.days['2027-01-21'].l[0].st, 'yes');
+  assert.deepEqual([L.stats(q).subjects[0].a, L.stats(q).subjects[0].t], [12, 17]);
+  // A plan day that was never filled in stops counting once it has passed.
+  delete s.days['2027-01-21'];
+  assert.equal(L.stats(L.planCopy(s, saved, '2027-01-21')).subjects[0].t, 16);
 });
 
-test('picking the rest keeps what was already picked and uses few days', () => {
-  const { s, id } = make([['A', 7, 10], ['B', 7, 10], ['C', 7, 10]]);
-  s.planTo = '2027-01-30';
-  L.setPick(s, '2027-01-29', id.A, 1);
-  L.pickRest(s, T);
-  assert.equal(s.days['2027-01-29'].p[id.A], 1);
-  assert.equal(L.plan(s, T).going, 7);
-});
-
-test('a subject that cannot reach 70% in time says so', () => {
-  const { s } = make([['A', 5, 15]]);
-  s.planTo = '2027-01-23';
-  const x = subj(s, 'A');
-  assert.equal(x.can, false);
-  assert.equal(x.best, 47);
-  assert.equal(x.later, L.mustAttend(5, 15, 70));
-});
-
-test('holidays and today once marked are left out of the plan', () => {
-  const { s, id } = make([['A', 7, 10]]);
-  s.planTo = '2027-01-23';
-  assert.equal(subj(s, 'A').n, 4);
-  s.days['2027-01-22'] = { h: true };
-  s.days[T] = { l: [{ s: id.A, u: id.A, st: 'yes' }] };
-  assert.equal(subj(s, 'A').n, 2);
-});
-
-test('a plan becomes attendance only when confirmed', () => {
-  const { s, id } = make([['A'], ['B']]);
-  L.setPick(s, '2027-01-21', id.A, 1);
-  assert.equal(L.totals(s)[id.A].t, 0);
-  assert.deepEqual(L.asPlanned(s, '2027-01-21').map((x) => x.st), ['yes', 'no']);
-  L.clearPlan(s);
-  assert.deepEqual(s.days, {});
-});
-
-test('plans from the earlier version are carried over', () => {
-  const { s, id } = make([['A'], ['B']]);
-  s.days['2027-01-28'] = { f: [{ s: id.A, u: id.A, st: 'yes' }, { s: id.B, u: id.B, st: 'no' }] };
+test('leftovers from earlier versions of planning are dropped', () => {
+  const { s, id } = make([['A']]);
+  s.days['2027-01-28'] = { p: { [id.A]: 1 } };
   s.days['2027-01-29'] = { plan: true };
+  s.planTo = '2027-02-10';
   const c = L.clean(JSON.parse(JSON.stringify(s)), T);
-  assert.deepEqual(c.days, { '2027-01-28': { p: { [id.A]: 1 } } });
+  assert.deepEqual(c.days, {});
+  assert.equal(c.planTo, undefined);
 });
 
 test('calendar day states', () => {
@@ -187,8 +146,7 @@ test('backups survive a round trip and junk is refused', () => {
   const { s, id } = make([['A', 3, 4], ['B']]);
   s.days[T] = { l: [{ s: id.A, u: id.B, st: 'no' }], med: true, at: 5 };
   s.end = '2027-04-30';
-  L.setPick(s, '2027-01-28', id.A, 1); s.planTo = '2027-02-10';
-  assert.deepEqual(L.clean(JSON.parse(JSON.stringify(s)), T), s);
+    assert.deepEqual(L.clean(JSON.parse(JSON.stringify(s)), T), s);
   for (const x of [null, 1, {}, { v: 1, subjects: [] }]) assert.equal(L.clean(x, T), null);
   const bad = L.clean({ v: 2, subjects: [{ id: '"><img>', name: 'x' }, { id: 'ok', name: 'y', a0: 5, t0: 2 }], days: { nope: {}, '2027-02-31': { h: 1 } } }, T);
   assert.equal(bad.subjects.length, 1);
