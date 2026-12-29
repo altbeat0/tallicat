@@ -19,31 +19,31 @@
       dawn: ['the milk isn\u2019t even here yet', 'five more minutes?', 'go back to bed. I would', 'peaceful, isn\u2019t it', 'yawn', 'did you sleep at all?', 'first one up gets the window', 'stretch with me', 'too early for opinions', 'paanch minute aur'],
       morning: ['chai first', 'did you eat?', 'bag, keys, ID card', 'don\u2019t forget your charger', 'today looks nappable', 'I\u2019ve been up for ages. lie.', 'sunny spot located', 'you look awake. impressive', 'one paw at a time', 'big stretch. try it', 'okay. we can do this', 'paanch minute aur'],
       midday: ['sit up straight. not me, you', 'drink some water', 'is it nap time yet?', 'halfway to lunch', 'I\u2019m busy. can\u2019t you tell?', 'the sun moved. so must I', 'mid-morning snack?', 'loaf mode', 'blink twice if you\u2019re bored', 'you\u2019re doing fine', 'bhuku lgi'],
-      lunch: ['share your lunch?', 'eat something', 'food, then nap', 'I smell samosas', 'post-lunch sleepiness is real', 'I had fish. in my dream', 'a nap is basically dessert', 'full belly, slow brain', 'canteen or home food?', 'don\u2019t skip lunch', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi', 'ek bite dedo na'],
-      afternoon: ['the afternoon is for lying down', 'almost done', 'the sunny spot is gone', 'snack?', 'stretch your legs', 'home time soon', 'I did a lot today. lie.', 'traffic already?', 'hang in there', 'chai pila do', 'abhi khaya tha. phir bhuku'],
-      evening: ['long day, huh', 'shoes off', 'tell me about your day', 'dinner?', 'you\u2019ve earned a sit', 'belly up. try it', 'call your people', 'is that dinner I smell?', 'no more thinking today', 'rest is productive', 'good job today', 'camp burger khaana hai', 'daily burger khaana hai', 'high spirits jaungi', 'bhuku lgi', 'momo khaane chalein?'],
+      lunch: ['share your lunch?', 'eat something', 'food, then nap', 'I smell samosas', 'post-lunch sleepiness is real', 'I had fish. in my dream', 'a nap is basically dessert', 'full belly, slow brain', 'canteen or home food?', 'don\u2019t skip lunch', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi', 'ek bite dedo na', 'blockbuster chalein kya', 'vaishali? line lambi hogi'],
+      afternoon: ['the afternoon is for lying down', 'almost done', 'the sunny spot is gone', 'snack?', 'stretch your legs', 'home time soon', 'I did a lot today. lie.', 'traffic already?', 'hang in there', 'chai pila do', 'abhi khaya tha. phir bhuku', 'kd chalte', 'mastani pilao na'],
+      evening: ['long day, huh', 'shoes off', 'tell me about your day', 'dinner?', 'you\u2019ve earned a sit', 'belly up. try it', 'call your people', 'is that dinner I smell?', 'no more thinking today', 'rest is productive', 'good job today', 'camp burger khaana hai', 'daily burger khaana hai', 'high spirits jaungi', 'bhuku lgi', 'momo khaane chalein?', 'blockbuster chalein kya', 'FC road chalein?'],
       night: ['bedtime soon', 'phone down soon?', 'pack your bag for tomorrow', 'set your alarm', 'brush your teeth', 'last scroll. promise?', 'one more page, then sleep', 'I\u2019m already in my hat', 'dream of fish', 'today is over. well done', 'charge your phone', 'lights out?', 'ninni a rhi', 'soi soi krleta hu', 'good nighty', 'godi mein soi soi', 'kal se pakka padhai']
     },
     // Only on days with college.
     college: {
       dawn: ['first lecture isn\u2019t for hours', 'you could still go back to bed'],
       morning: ['off to college?', 'don\u2019t be late', 'front bench or back bench?', 'save me a seat', 'say \u201cpresent\u201d for me', 'which lecture is first?', 'got your notes?', 'aaj college nhi jaana'],
-      midday: ['shouldn\u2019t you be in class?', 'which lecture is this?', 'look up. sir is looking', 'phone under the desk?', 'I won\u2019t tell sir', 'pretend to take notes', 'nod. it helps', 'proxy laga do na'],
-      lunch: ['bunk the next one? hmm', 'back to class soon', 'free lecture? nap', 'who\u2019s taking the next one?', 'lecture mein ninni a gyi'],
-      afternoon: ['last lecture. be brave', 'did sir come today?', 'any free lectures?', 'mark it before you forget', 'lecture mein ninni a gyi'],
+      midday: ['shouldn\u2019t you be in class?', 'which lecture is this?', 'look up. sir is looking', 'phone under the desk?', 'I won\u2019t tell sir', 'pretend to take notes', 'nod. it helps', 'proxy laga do na', 'kd chalte'],
+      lunch: ['bunk the next one? hmm', 'back to class soon', 'free lecture? nap', 'who\u2019s taking the next one?', 'lecture mein ninni a gyi', 'kd chalte', 'bunk karke goodluck?'],
+      afternoon: ['last lecture. be brave', 'did sir come today?', 'any free lectures?', 'mark it before you forget', 'lecture mein ninni a gyi', 'kd chalte'],
       evening: ['anything cancelled today?', 'did you get the notes?'],
       night: ['college tomorrow?', 'what\u2019s first tomorrow?']
     },
     // Sundays, holidays and days with nothing on.
     off: ['no college. bliss', 'nap day', 'we rest today', 'nothing to mark. nothing to do', 'horizontal is the plan', 'no lectures, only vibes', 'today I am a rug', 'do something fun', 'day off. belly up', 'I cleared my schedule', 'nobody say \u201cassignment\u201d', 'soi soi krleta hu'],
     weekday: [
-      ['Sunday is for lying down', 'tomorrow is Monday. sorry', 'slow Sunday', 'lazy day approved', 'Sunday scaries? pet me'],
+      ['Sunday is for lying down', 'tomorrow is Monday. sorry', 'slow Sunday', 'lazy day approved', 'Sunday scaries? pet me', 'tekdi pe sunset?'],
       ['Monday. ugh', 'Mondays should be illegal', 'we begin again', 'I don\u2019t do Mondays', 'one Monday at a time', 'aaj college nhi jaana'],
       ['Tuesday. still?', 'Tuesday is Monday again', 'it\u2019s only Tuesday', 'fishy Tuesday'],
       ['halfway there!', 'Wednesday. the middle bit', 'downhill from here', 'hump day. I am the hump'],
       ['almost Friday', 'Thursday. so close', 'Friday\u2019s little sibling', 'one more push'],
       ['Friday!', 'smells like the weekend', 'Friday mood', 'we made it. nearly', 'high spirits jaungi'],
-      ['who has college on a Saturday?', 'Saturday. half a holiday', 'weekend-ish', 'one more day, then Sunday', 'high spirits jaungi']
+      ['who has college on a Saturday?', 'Saturday. half a holiday', 'weekend-ish', 'one more day, then Sunday', 'high spirits jaungi', 'sinhagad chalein?']
     ],
     // Special days, as month-day.
     date: {
@@ -64,12 +64,12 @@
     season: {
       1: ['blanket weather', 'bit chilly. share?'], 2: ['perfect sunbathing weather'], 3: ['getting warm. hmm', 'floor is still cool'],
       4: ['too hot for fur', 'fan on, please', 'mango season soon'], 5: ['mangoes!', 'I am melting', 'so hot. so flat'],
-      6: ['is that rain?', 'umbrella!', 'I hate wet paws'], 7: ['rain. nap weather', 'chai and rain', 'trains running?'],
+      6: ['is that rain?', 'umbrella!', 'I hate wet paws'], 7: ['rain. nap weather', 'chai and rain', 'trains running?', 'sinhagad. bhutta. baarish'],
       8: ['still raining', 'wet socks are the worst'], 9: ['one last rain?', 'puddles. no thanks'], 10: ['October heat. why', 'smells like festivals'],
       11: ['nice breeze', 'sweets? for me?'], 12: ['cosy season', 'blanket. now', 'year-end nap']
     },
     // Any time at all.
-    chat: ['mrrp?', 'meow', 'prrt', 'boop', 'yes?', 'hm?', 'you called?', 'pet me instead', 'scratch my chin', 'behind the ears, please', 'five more minutes', 'I was busy. sleeping', 'do you have fish?', 'fish?', 'I saw a bird once', 'knocks your pen off the desk', 'that box looks comfy', 'I sit where I like', 'you\u2019re warm. stay', 'I like you', 'don\u2019t tell the dog', 'I work here', 'employee of the month', 'I do the maths, you do the walking', 'you can do this', 'proud of you, by the way', 'small steps count', 'one lecture at a time', 'I believe in you. sleepily', 'be nice to yourself', 'tail says hello', 'stop poking. or don\u2019t', 'paws off. okay, paws on', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi', 'momo khaane chalein?', 'maggi bana do na', 'godi mein soi soi'],
+    chat: ['mrrp?', 'meow', 'prrt', 'boop', 'yes?', 'hm?', 'you called?', 'pet me instead', 'scratch my chin', 'behind the ears, please', 'five more minutes', 'I was busy. sleeping', 'do you have fish?', 'fish?', 'I saw a bird once', 'knocks your pen off the desk', 'that box looks comfy', 'I sit where I like', 'you\u2019re warm. stay', 'I like you', 'don\u2019t tell the dog', 'I work here', 'employee of the month', 'I do the maths, you do the walking', 'you can do this', 'proud of you, by the way', 'small steps count', 'one lecture at a time', 'I believe in you. sleepily', 'be nice to yourself', 'tail says hello', 'stop poking. or don\u2019t', 'paws off. okay, paws on', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi', 'momo khaane chalein?', 'maggi bana do na', 'godi mein soi soi', 'blockbuster chalein kya', 'kd chalte', 'mastani pilao na', 'kayani se shrewsbury laana'],
     // Talking in its sleep.
     dream: ['mmm... fish', 'zzz... present, sir...', 'five more minutes...', '...proxy...', '*snore*', '*twitch*', '...come back, bird...', '...seventy percent...', '...no... not an 8 am...', '...so many samosas...', '...I can fly...', '...who moved my box...', '...mine...', '*tiny snore*', '...roll number... nine lives...', '...biscuit...', '...not the vacuum...', 'ninni a rhi', 'soi soi krleta hu', 'paanch minute aur'],
     nightDream: ['...counting sheep... one... fish...', '*very deep snore*', '...moon...', '...shhh... sleeping...', '...goodnight...', '...warm...'],
@@ -81,23 +81,23 @@
       box: ['this is my box', 'I fit. I sit', 'you can\u2019t see me', 'best house ever', 'five stars. would sit again'],
       wash: ['getting ready', 'don\u2019t look, I\u2019m bathing', 'behind the ears too', 'almost clean', 'I woke up like this'],
       chase: ['come back here!', 'so fast. so fast', 'it\u2019s getting away!', 'zoom', 'cardio, I guess'],
-      stroll: ['just walking', 'evening walk', 'I live over there', 'don\u2019t follow me. okay, follow me', 'going nowhere. slowly'],
+      stroll: ['just walking', 'evening walk', 'I live over there', 'don\u2019t follow me. okay, follow me', 'going nowhere. slowly', 'bas tekdi tak'],
       close: ['hi', 'whatcha doing?', 'is that your phone?', 'I can see your attendance', 'too close?', 'boop'],
       hi5: ['high five!', 'let me in', 'what\u2019s this button?', 'I left a paw print. sorry', 'touch it. it\u2019s soft'],
       glass: ['what happens if I...', 'it was too close to the edge', 'watch this', 'don\u2019t say no. too late', 'just checking gravity', 'nobody saw that'],
       fish: ['dinner and a show', 'we\u2019re just talking', 'hello, small friend', 'I would never. probably', 'round and round', 'does it know I\u2019m here?'],
       rain: ['I don\u2019t do wet', 'baarish!', 'is college cancelled?', 'share the umbrella?', 'pakode?', 'my paws are damp'],
-      away: ['not talking to you', 'I\u2019m not upset. I\u2019m facing the wall', 'say sorry', 'hmph', 'okay, one pet. one'],
-      study: ['shh. studying', 'I\u2019ve read this line four times', 'highlighting everything', 'is this in the syllabus?', 'one more page', 'page 1 of 900', 'I understand none of this', 'exam tomorrow? no? phew', 'I\u2019ll make notes. later', 'bare act. bare minimum', 'kal se pakka padhai'],
+      away: ['not talking to you', 'I\u2019m not upset. I\u2019m facing the wall', 'say sorry', 'hmph', 'okay, one pet. one', 'I need to go to KD'],
+      study: ['shh. studying', 'I\u2019ve read this line four times', 'highlighting everything', 'is this in the syllabus?', 'one more page', 'page 1 of 900', 'I understand none of this', 'exam tomorrow? no? phew', 'I\u2019ll make notes. later', 'bare act. bare minimum', 'kal se pakka padhai', 'I need to go to KD', 'kd chalte'],
       sleepy: ['nnngh', 'who invented 8 am?', 'eyes open. brain closed', 'is it... Tuesday?', 'don\u2019t talk to me yet', 'I\u2019m up. I\u2019m up...', 'yaaawn', 'loading... please wait', 'this mug is my friend', 'just resting my eyes', 'why is the sun so loud', 'ninni a rhi', 'soi soi krleta hu', 'paanch minute aur', 'godi mein soi soi', 'aaj college nhi jaana'],
       coffee: ['dip... and crunch', 'the biscuit fell in. nooo', 'slurp', 'three seconds. no longer', 'want a biscuit?', 'one sip, one thought', 'ahhh', 'break time is sacred', 'too hot. too hot. okay', 'chai pila do'],
       binge: ['one more episode', 'am I still watching? YES', 'just till the cliffhanger', 'no spoilers!', 'it\u2019s only 40 minutes', 'shh, this is the good part', 'he did WHAT?', 'season 3 by sunrise', 'pass the popcorn', 'skip intro', 'I\u2019ll sleep when it ends', 'nobody look at the clock', 'kal se pakka padhai', 'maggi bana do na'],
-      sad: ['this song gets me', 'sniff', 'I\u2019m fine. it\u2019s the onions', 'play it again', 'nobody understands. except you', 'just one more sad song', 'the bridge always makes me cry', 'rain would be nice right now', 'it\u2019ll feel better tomorrow', 'okay. I needed that', 'text a friend. I did', 'sit with me a minute'],
-      hungry: ['FOOD', 'is it lunch yet?', 'my tummy said something', 'fish fish fish', 'I haven\u2019t eaten in 20 minutes', 'bowl: empty. me: also', 'who cooked? can I have it?', 'I could eat a bench', 'biryani. I smell biryani', 'hurry up, noon!', 'grrrumble', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi', 'feed me, counsel', 'maggi bana do na', 'momo khaane chalein?', 'ek bite dedo na', 'abhi khaya tha. phir bhuku'],
-      fat: ['so... full...', 'I regret nothing', 'I live here now', 'don\u2019t make me laugh', 'one more bite? okay', 'roll me home', 'burp. excuse me', 'worth it', 'is there dessert?', 'I am a circle', 'nobody move me', 'lunch won', 'abhi khaya tha. phir bhuku', 'diet kal se'],
+      sad: ['this song gets me', 'sniff', 'I\u2019m fine. it\u2019s the onions', 'play it again', 'nobody understands. except you', 'just one more sad song', 'the bridge always makes me cry', 'rain would be nice right now', 'it\u2019ll feel better tomorrow', 'okay. I needed that', 'text a friend. I did', 'sit with me a minute', 'I need to go to KD'],
+      hungry: ['FOOD', 'is it lunch yet?', 'my tummy said something', 'fish fish fish', 'I haven\u2019t eaten in 20 minutes', 'bowl: empty. me: also', 'who cooked? can I have it?', 'I could eat a bench', 'biryani. I smell biryani', 'hurry up, noon!', 'grrrumble', 'camp burger khaana hai', 'daily burger khaana hai', 'bhuku lgi', 'feed me, counsel', 'maggi bana do na', 'momo khaane chalein?', 'ek bite dedo na', 'abhi khaya tha. phir bhuku', 'blockbuster chalein kya', 'garden vada pav?', 'goodluck. bun maska. abhi', 'vaishali ka SPDP...', 'marz-o-rin ka sandwich pls', 'misal. extra teekha'],
+      fat: ['so... full...', 'I regret nothing', 'I live here now', 'don\u2019t make me laugh', 'one more bite? okay', 'roll me home', 'burp. excuse me', 'worth it', 'is there dessert?', 'I am a circle', 'nobody move me', 'lunch won', 'abhi khaya tha. phir bhuku', 'diet kal se', 'goodluck mein zyada ho gaya'],
       fancy: ['who\u2019s paying?', 'how\u2019s my hat?', 'too much? never', 'daahling', 'high spirits jaungi'],
       gym: ['one more rep!', 'hnnnggg', 'leg day. all four', 'do you even lift?', 'I can feel it. everywhere', 'gains, then grains', 'spot me!', 'new year, new cat', 'is it over?', 'protein? fish.', 'sweating like a dog', 'mirror selfie after this', 'diet kal se'],
-      date: ['act normal', 'does my fur look okay?', 'two straws. bold', 'we\u2019re just friends. purr', 'they like naps too!', 'don\u2019t embarrass me', 'shhh, I\u2019m on a date', 'I ordered the fish', 'give us a minute?', 'is this going well?', 'love is... sharing dessert'],
+      date: ['act normal', 'does my fur look okay?', 'two straws. bold', 'we\u2019re just friends. purr', 'they like naps too!', 'don\u2019t embarrass me', 'shhh, I\u2019m on a date', 'I ordered the fish', 'give us a minute?', 'is this going well?', 'love is... sharing dessert', 'bun maska share karein?'],
       drunk: ['hic', 'I love you. no, I LOVE you', 'the floor is moving. rude', 'I\u2019m not drunk. you\u2019re drunk', 'who\u2019s driving? not me', 'I can still do the maths. 70 is a number', 'one more. for the road I\u2019m lying on', 'I\u2019m texting my ex-owner', 'why are there two of you?', 'I have never been more sober', 'water. bring me water', 'high spirits jaungi', 'camp burger khaana hai'],
       sick: ['achoo!', 'I have a cold', 'medicine tastes awful', 'soup, please', 'don\u2019t come close', 'is this a medical?', 'can I get a certificate?', 'sniffle', 'everything is spinning', 'blanket. more blanket', 'I\u2019ll be okay. rest helps', 'chai pila do', 'godi mein soi soi'],
       loo: ['occupied!', 'do you MIND?', 'a little privacy?', 'knock first!', 'five more minutes in here', 'it\u2019s the only quiet place', 'good article, this', 'look away!', 'we\u2019re out of paper. nooo', 'don\u2019t judge me', 'this never happened']
@@ -152,7 +152,7 @@
     flat: ['pancake', 'too heavy', 'I live here now', 'squish'],
     tricks: ['that\u2019s everything I do!', 'again, from the top?', 'you\u2019ve seen it all'],
     belly: ['belly. yes', 'don\u2019t you dare stop', 'I\u2019m melting', 'okay you win', 'purrrrrrr', 'this is the spot', 'soi soi krleta hu'],
-    sulk: ['hmph.', 'enough.', 'I\u2019m telling sir', 'nope. rolling over', 'personal space!', 'rude.'],
+    sulk: ['hmph.', 'enough.', 'I\u2019m telling sir', 'nope. rolling over', 'personal space!', 'rude.', 'I need to go to KD'],
     butterfly: ['ooh', 'butterfly!', 'come back!', 'I could catch it. I won\u2019t', 'pretty'],
     firefly: ['tiny light!', 'ooh, sparkly', 'a star fell', 'follow it?'],
     whee: ['wheee', 'boing', 'whoa', 'again!', 'stretchy!'],

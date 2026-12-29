@@ -217,7 +217,38 @@
     return n;
   }
 
-  const api = { key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, gaps, streak, setUsual, totals, stats, planCopy, planDays, remaining, missBySemesterEnd, clean, newSemester };
+  // The last day of the run of holidays that k is in.
+  function holidayEnd(s, k) {
+    let end = k;
+    for (let i = 0; i < 400; i++) { const n = addDays(end, 1); if (!(s.days[n] && s.days[n].h)) break; end = n; }
+    return end;
+  }
+  // Makes every day after k a holiday until "to", and ends a longer run early. Returns how many days changed, or null if it can't.
+  function holidaysUntil(s, k, to) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(to || '') || to < k || to > addDays(k, 150)) return null;
+    const was = holidayEnd(s, k); let n = 0;
+    for (let d = addDays(k, 1); d <= (to > was ? to : was); d = addDays(d, 1)) {
+      const day = s.days[d] || (s.days[d] = {}), on = d <= to;
+      if (!!day.h !== on) n += on ? 1 : -1;
+      if (on) day.h = true; else delete day.h;
+      tidy(s, d);
+    }
+    return n;
+  }
+  // Attended and held after each day that counted, oldest first.
+  function history(s, id) {
+    const x = s.subjects.find((y) => y.id === id), out = [];
+    if (!x) return out;
+    let a = x.a0, t = x.t0;
+    for (const k of Object.keys(s.days).sort()) {
+      const d = s.days[k]; if (d.h || !d.l) continue;
+      const mine = d.l.filter((y) => y.s === id && (y.st === 'yes' || y.st === 'no')); if (!mine.length) continue;
+      a += mine.filter((y) => y.st === 'yes').length; t += mine.length; out.push({ k, a, t });
+    }
+    return out;
+  }
+
+  const api = { holidayEnd, holidaysUntil, history, key, parse, addDays, weekday, round, exact, canMiss, mustAttend, fresh, addSubject, removeSubject, tidy, lecturesFor, dayInfo, usualFor, gaps, streak, setUsual, totals, stats, planCopy, planDays, remaining, missBySemesterEnd, clean, newSemester };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TK = api;
 })(typeof self !== 'undefined' ? self : this);

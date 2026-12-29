@@ -149,6 +149,7 @@
     const rows = lectureRows(list, by);
     const missed = L.gaps(S, today).filter((k) => k !== date), done = d.h || (list.length && !info.left);
     const nudge = missed.length && (date === today || done) ? `<div class="note blue row"><span class="grow">${date === today ? `${plural(missed.length, 'earlier day')} not filled in` : `${plural(missed.length, 'day')} left to fill in`}</span><button class="btn pill" data-act="open" data-k="${missed[0]}">${date === today ? 'Fill in' : 'Next'}</button></div>` : '';
+    const after = date === today && (d.h || !info.left) ? tomorrow(by) : '';
     const early = !d.h && date < S.created && S.subjects.some((x) => x.t0) ? `<p class="note">You entered totals when you started on ${shortDate(S.created)}. If they already include this day, don\u2019t add it again.</p>` : '';
     const some = info.left < list.length;
     return `<div class="head"><button class="round" data-act="go" data-v="-1" aria-label="Previous day">${icon.back}</button><h1>${longDate(date)}</h1><button class="round" data-act="go" data-v="1" aria-label="Next day" ${date >= today ? 'disabled' : ''}>${icon.next}</button></div>
@@ -159,7 +160,17 @@
       ${d.h ? holidayCard(date) : `<div class="list">${rows}${list.length ? '' : fullDay()}</div>
       ${list.length && info.left ? `<div class="btns"><button class="btn" data-act="fill" data-v="no">Missed ${some ? 'the rest' : 'all'}</button><button class="btn main" data-act="fill" data-v="yes">Attended ${some ? 'the rest' : 'all'}</button></div>` : ''}
       ${quietRow(date, d, false)}`}
-      ${nudge}</div>`;
+      ${after}${nudge}</div>`;
+  }
+  // The next day with college, and which of its lectures can be skipped.
+  function tomorrow(by) {
+    let k = '';
+    for (let i = 1; i < 11 && !k; i++) { const x = L.addDays(today, i); if (!(S.days[x] || {}).h && L.lecturesFor(S, x).length) k = x; }
+    if (!k || !Object.values(by).some((x) => x.t)) return '';
+    const count = {}; L.lecturesFor(S, k).forEach((x) => { count[x.s] = (count[x.s] || 0) + 1; });
+    const ids = Object.keys(count), go = ids.filter((id) => by[id].miss < count[id]), names = (a) => a.map((id) => esc(by[id].name)).join(', ');
+    const text = !go.length ? 'You could miss any of them.' : go.length === ids.length ? 'Don\u2019t miss any of them.' : `<b>Don\u2019t miss</b> ${names(go)}.<br><b>Could miss</b> ${names(ids.filter((id) => !go.includes(id)))}.`;
+    return `<section class="card next"><div class="field"><h2>${k === L.addDays(today, 1) ? 'Tomorrow' : longDate(k)}</h2><span class="soft">${plural(L.lecturesFor(S, k).length, 'lecture')}</span></div><p>${text}</p></section>`;
   }
 
   function calendarScreen() {
@@ -196,7 +207,7 @@
     const b = (label, act, on, main) => `<button class="btn ${on ? 'on' : ''} ${main ? 'main' : ''}" data-act="${act}" data-k="${k}" ${on === undefined ? '' : `aria-pressed="${!!on}"`}>${label}</button>`;
     const hol = b('Holiday', 'holiday', !!d.h);
     let side = '', text = '', btns = '';
-    if (d.h) { side = 'Holiday'; text = 'Nothing is counted on this day.'; btns = hol; }
+    if (d.h) { side = 'Holiday'; text = `Nothing is counted on this day.</div><label class="field"><span>Holiday until</span><input type="date" data-in="until" min="${k}" max="${L.addDays(k, 150)}" value="${L.holidayEnd(S, k)}"></label><div>`; btns = b('Not a holiday', 'holiday'); }
     else if (i.future) {
       side = i.total ? plural(i.total, 'usual lecture') : '';
       text = 'Turn on Plan ahead to try out what you could attend or miss.';
@@ -287,11 +298,12 @@
   }
 
   /* ---------- drawing ---------- */
+  const SCREENS = { day: dayScreen, calendar: calendarScreen, subjects: subjectsScreen, settings: settingsScreen };
   function render(top, from) {
     const el = $('screen'), page = $('page'), y = el.scrollTop, a = document.activeElement;
     const focus = a && el.contains(a) && a.dataset.act ? [a.dataset.act, a.dataset.i, a.dataset.v, a.dataset.k] : null;
     const isSetup = !S.subjects.length;
-    page.innerHTML = isSetup ? setup() : { day: dayScreen, calendar: calendarScreen, subjects: subjectsScreen, settings: settingsScreen }[view]();
+    page.innerHTML = isSetup ? setup() : SCREENS[view]();
     $('tabs').hidden = isSetup;
     $('app').classList.toggle('setup', isSetup);
     page.classList.toggle('planning', planning());
@@ -303,9 +315,9 @@
     }
     el.scrollTop = top ? 0 : y;
     M.rings(page); M.numbers(page);
-    if (from) M.enter(from.what ? page.querySelector(from.what) : page, from.x || 0, from.y || 0);
+    if (from && from.still) { /* it's already where it should be */ } else if (from) M.enter(from.what ? page.querySelector(from.what) : page, from.x || 0, from.y || 0);
     else if (top) M.enter(page, 0, 10);
-    edge();
+    edge(); keepBack();
     if (top) el.focus({ preventScroll: true });
     else if (focus) {
       const same = [...el.querySelectorAll('[data-act]')].find((b) => b.dataset.act === focus[0] && b.dataset.i === focus[1] && b.dataset.v === focus[2] && b.dataset.k === focus[3]);
@@ -392,10 +404,22 @@
   function drawSubject() {
     const x = L.stats(S).subjects.find((y) => y.id === sheet.subject), left = (L.remaining(S, today) || {})[x.id];
     const missed = Object.keys(S.days).filter((k) => !S.days[k].h && (S.days[k].l || []).some((l) => l.s === x.id && l.st === 'no')).sort().reverse();
-    const line = (a, b) => `<div class="field"><span>${a}</span><b>${b}</b></div>`;
+    const line = (a, b) => `<div class="field"><span>${a}</span><b>${b}</b></div>`, then = (a) => (a >= S.need ? '' : ' class="bad"');
+    const yes = (x.a + 1) / (x.t + 1) * 100, no = x.a / (x.t + 1) * 100;
     $('sheet').innerHTML = `<div class="grab" aria-hidden="true"></div><div class="row">${ring({ ...x, id: x.id + '-sheet' }, 74, 19)}<div class="grow"><h2>${esc(x.name)}</h2><p>${advice(x)}</p></div><button class="round" data-act="closeSheet" aria-label="Close">${icon.no}</button></div>
+      ${x.t ? `<div class="ifs"><div>Attend the next<b${then(yes)}>${yes.toFixed(1)}%</b></div><div>Miss the next<b${then(no)}>${no.toFixed(1)}%</b></div></div>` : ''}
+      ${graph(x.id)}
       <div class="lines">${line('Attended', `${x.a} of ${x.t}`)}${x.t ? line('Exactly', x.exact) : ''}${x.m ? line('With medicals', x.mpct + '%') : ''}${left ? line('Left this semester', 'about ' + left) + line('Of those, can miss', L.missBySemesterEnd(x.a, x.t, left, S.need)) : ''}</div>
       ${missed.length ? `<h2>Missed</h2><div class="chips">${missed.map((k) => `<button class="chip small" data-act="openFromSheet" data-k="${k}">${longDate(k).slice(0, -(MONTHS[L.parse(k).getMonth()].length - 3) || undefined)}${S.days[k].med ? ' (medical)' : ''}</button>`).join('')}</div>` : ''}`;
+  }
+  // How one subject has gone so far, with the line it has to stay above.
+  function graph(id) {
+    const h = L.history(S, id);
+    if (h.length < 4) return '';
+    const v = h.map((p) => p.a / p.t * 100), lo = Math.max(0, Math.min(S.need, ...v) - 6), hi = Math.min(100, Math.max(S.need, ...v) + 6);
+    const X = (i) => (6 + i * 296 / (v.length - 1)).toFixed(1), Y = (n) => (84 - (n - lo) / (hi - lo) * 76).toFixed(1), end = v.length - 1;
+    const path = v.map((n, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(n)).join('');
+    return `<figure class="graph"><svg viewBox="0 0 310 92" role="img" aria-label="From ${v[0].toFixed(0)}% to ${v[end].toFixed(0)}% over ${plural(v.length, 'day')}"><path d="${path}L${X(end)} 90L6 90Z" fill="var(--pale)" opacity=".7"/><path d="M6 ${Y(S.need)}H302" stroke="var(--edge)" stroke-width="1.5" stroke-dasharray="4 5"/><path d="${path}" fill="none" stroke="#4F9CBF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(end)}" cy="${Y(v[end])}" r="5" fill="${v[end] >= S.need ? 'var(--ring-ok)' : 'var(--ring-low)'}" stroke="var(--ink)" stroke-width="2"/></svg><figcaption><span>${shortDate(h[0].k).slice(0, -5)}</span><span>Dashed line: ${S.need}%</span><span>Now</span></figcaption></figure>`;
   }
   function drawWeekday() {
     const d = sheet.weekday, row = S.timetable[d];
@@ -446,11 +470,46 @@
     f.click();
   }
 
+  /* ---------- moving between tabs ---------- */
+  const ORDER = ['day', 'calendar', 'subjects', 'settings'];
+  function turnTo(v) {
+    view = v;
+    if (v === 'calendar') { picked = plan && date === today ? L.addDays(today, 1) : date; month = picked.slice(0, 7); }
+    date = today; fromCalendar = false;
+  }
+  // What a tab would look like, without going there. Used while a finger is still deciding.
+  function look(i) {
+    const was = [view, date, picked, month, fromCalendar];
+    turnTo(ORDER[i]);
+    const out = { html: SCREENS[view](), cls: planning() ? 'planning' : '' };
+    [view, date, picked, month, fromCalendar] = was;
+    return out;
+  }
+
+  /* The phone's back button goes up one step at a time: a day opened from the calendar, then the calendar, then Today, then out.
+     The browser's history is kept exactly as deep as the screen is. */
+  let deep = 0, skip = false;
+  const depth = () => (!S.subjects.length ? 0 : view === 'settings' || (view === 'day' && fromCalendar) ? 2 : view !== 'day' || date !== today ? 1 : 0);
+  function keepBack() {
+    if (skip) return;
+    const want = depth();
+    if (want < deep) { skip = true; const n = want - deep; deep = want; history.go(n); return; }
+    while (deep < want) { deep++; history.pushState({ deep }, ''); }
+  }
+  window.addEventListener('popstate', (e) => {
+    if (skip) { skip = false; return keepBack(); }
+    deep = (e.state && e.state.deep) || 0;
+    if ($('ask').open) { $('ask').close('no'); return keepBack(); }
+    if ($('sheet').open) { M.hide($('sheet')); return keepBack(); }
+    if (depth() <= deep) return keepBack();
+    if (view === 'settings') { turnTo('subjects'); render(true, { x: -26 }); } else if (view === 'day' && fromCalendar) acts.toCalendar(); else { turnTo('day'); render(true, { x: -26 }); }
+  });
+
   /* ---------- taps ---------- */
   const acts = {
     tab(b) {
-      const order = ['day', 'calendar', 'subjects', 'settings'], was = order.indexOf(view);
-      view = b.dataset.v; if (view === 'calendar') { picked = plan && date === today ? L.addDays(today, 1) : date; month = picked.slice(0, 7); } date = today; fromCalendar = false; render(true, { x: Math.sign(order.indexOf(view) - was) * 26, y: was === order.indexOf(view) ? 10 : 0 });
+      const was = ORDER.indexOf(view), to = ORDER.indexOf(b.dataset.v);
+      turnTo(b.dataset.v); render(true, { x: Math.sign(to - was) * 26, y: was === to ? 10 : 0 });
     },
     toCalendar() { picked = date; month = date.slice(0, 7); date = today; fromCalendar = false; view = 'calendar'; render(true, { x: 26 }); },
     settings() { view = 'settings'; render(true, { x: 26 }); },
@@ -563,7 +622,14 @@
   Cat.init($('cat'), { lines: catLines, quiet: () => S.quiet, dayOff: () => new Date().getDay() === 0 || !!(S.days[today] || {}).h });
   M.pullToClose($('sheet'));
   M.bounce($('screen'), $('page'), iOS, () => Cat.whee());
-  M.swipe($('screen'), (d) => {
+  M.pager($('screen'), $('page'), $('tabs'), {
+    count: 3, at: () => ORDER.indexOf(view), look, stay: () => $('tabs').style.setProperty('--at', Math.min(2, ORDER.indexOf(view))),
+    on: (el) => S.subjects.length > 0 && !el.closest('input') && !onTitle(el),
+    go: (i) => { turnTo(ORDER[i]); render(true, { still: true }); }
+  });
+  // On the title bar, a swipe changes the day or the month, like its arrows.
+  function onTitle(el) { return (view === 'day' || view === 'calendar') && !!el.closest('#page > .head'); }
+  M.swipe($('screen'), onTitle, (d) => {
     const b = { dataset: { v: String(d) } };
     if (!S.subjects.length) return;
     if (view === 'day') acts.go(b); else if (view === 'calendar' && !(planning() && d < 0 && month <= today.slice(0, 7))) acts.month(b);
@@ -584,6 +650,13 @@
   document.addEventListener('change', (e) => {
     const el = e.target, f = el.dataset && el.dataset.in;
     if (!f || !S.subjects.length) return;
+    if (f === 'until') {
+      const old = JSON.stringify(S.days), n = L.holidaysUntil(S, picked, el.value);
+      if (n === null) { el.value = L.holidayEnd(S, picked); return; }
+      save(); render();
+      if (n) toast(n > 0 ? plural(n, 'more holiday') + ' added' : plural(-n, 'holiday') + ' removed', () => { S.days = JSON.parse(old); save(); render(); });
+      return;
+    }
     const n = Math.max(0, Math.min(9999, Math.floor(+el.value) || 0));
     if (f === 'need' || f === 'min') {
       if (n >= 1 && n <= 99) S[f] = n;
@@ -630,5 +703,9 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 
+  // The shortcuts on the app's icon open a tab directly.
+  const go = (/[?&]go=(\w+)/.exec(location.search) || [])[1];
+  if (go && S.subjects.length) { if (go === 'plan') { turnTo('calendar'); if (!plan) startPlan(); } else if (ORDER.includes(go)) turnTo(go); }
+  history.replaceState({ deep: 0 }, '', go ? location.pathname : undefined);
   render(true);
 })();

@@ -126,7 +126,7 @@
   /* ---------- taps ----------
      Where you tap matters. The forehead and back get you useful things and chat. Everywhere else gets its own reaction. */
   /* ---------- for the bored ----------
-     Keep tapping and it does something else every few taps. It gets through everything it knows before repeating. */
+     Keep tapping and it does something else every six taps. It gets through everything it knows before repeating. */
   let deck = [], round = 0, playing;
   function trick() {
     let all = false;
@@ -143,7 +143,7 @@
   function tapAgain() {
     const t = Date.now(); pokes = t - lastPoke < 4000 ? pokes + 1 : 1; lastPoke = t;
     el.classList.add('playing'); clearTimeout(playing); playing = setTimeout(() => el.classList.remove('playing'), 4000);
-    if (pokes % 4) return false;
+    if (pokes % 6) return false;
     trick(); return true;
   }
 
@@ -271,7 +271,7 @@
     };
     const up = () => { if (x === null) return; x = null; if (wake() || letGo()) stroked = true; };
     el.addEventListener('contextmenu', (e) => e.preventDefault());
-    el.addEventListener('touchstart', (e) => down(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    el.addEventListener('touchstart', (e) => e.target !== $('svg') && down(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
     // Sideways rubbing belongs to the cat, not to the page behind it.
     el.addEventListener('touchmove', (e) => { if (rub(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
     el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);

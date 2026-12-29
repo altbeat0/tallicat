@@ -88,7 +88,7 @@
     const max = () => scroller.scrollHeight - scroller.clientHeight;
     scroller.addEventListener('touchstart', (e) => { y = e.touches[0].clientY; on = e.touches.length === 1; off = 0; }, { passive: true });
     scroller.addEventListener('touchmove', (e) => {
-      if (!on || calm.matches) return;
+      if (!on || calm.matches || scroller.dataset.sliding) return;
       const now = e.touches[0].clientY, d = now - y;
       if ((scroller.scrollTop <= 0 && d > 0) || (scroller.scrollTop >= max() - 1 && d < 0)) {
         const h = scroller.clientHeight, pull = Math.abs(d);
@@ -107,14 +107,76 @@
   }
 
   // Swipe sideways. The arrow buttons do the same thing, so nobody has to find this out.
-  function swipe(el, go) {
+  function swipe(el, on, go) {
     let x = 0, y = 0, t = 0;
-    el.addEventListener('touchstart', (e) => { t = e.touches.length === 1 && e.touches[0].clientX > 24 && e.touches[0].clientX < innerWidth - 24 ? e.timeStamp : 0; x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchstart', (e) => { t = e.touches.length === 1 && on(e.target) && e.touches[0].clientX > 24 && e.touches[0].clientX < innerWidth - 24 ? e.timeStamp : 0; x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    // Once it's clearly sideways it's ours. Left to the browser, the next tap can go missing.
+    el.addEventListener('touchmove', (e) => { const a = Math.abs(e.touches[0].clientX - x); if (t && a > 9 && a > 1.3 * Math.abs(e.touches[0].clientY - y) && e.cancelable) e.preventDefault(); }, { passive: false });
     el.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
       if (t && e.timeStamp - t < 600 && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) go(dx < 0 ? 1 : -1);
     }, { passive: true });
   }
 
-  window.Motion = { enter, pop, rings, numbers, shake, trail, hide, pullToClose, bounce, swipe, move, calm };
+  /* Swipe between tabs. Both screens move with the finger, and letting go early puts them back.
+     o.at = which tab is showing, o.look(i) = what tab i would show, o.go(i) = really go there, o.on = whether a swipe may start here. */
+  function pager(screen, page, tabs, o) {
+    let x = 0, y = 0, dx = 0, mode = '', side = 0, ghost = null, busy = false, trail = [];
+    const w = () => screen.clientWidth, there = (i) => i >= 0 && i < o.count;
+    const place = (d) => {
+      page.style.transform = `translateX(${d.toFixed(1)}px)`;
+      if (ghost) ghost.style.transform = `translateX(${(d + side * w()).toFixed(1)}px)`;
+      tabs.style.setProperty('--at', Math.max(0, Math.min(o.count - 1, Math.min(o.at(), o.count - 1) - (ghost ? d / w() : 0))).toFixed(3));
+    };
+    const drop = () => { if (ghost) ghost.remove(); ghost = null; side = 0; };
+    const next = (s) => {
+      drop(); side = s;
+      if (calm.matches || !there(o.at() + s)) return;
+      const see = o.look(o.at() + s);
+      ghost = page.cloneNode(false); ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
+      ghost.className = see.cls; ghost.innerHTML = see.html;
+      ghost.style.cssText = `position:absolute;left:0;right:0;top:${screen.scrollTop}px;transform:translateX(${s * w()}px)`;
+      screen.append(ghost); rings(ghost); numbers(ghost);
+    };
+    const end = () => { drop(); page.style.transform = ''; tabs.classList.remove('drag'); delete screen.dataset.sliding; mode = ''; busy = false; };
+    screen.addEventListener('touchstart', (e) => {
+      mode = ''; if (busy || e.touches.length !== 1) return;
+      const t = e.touches[0]; x = t.clientX; y = t.clientY; dx = 0;
+      // The very edges belong to the phone's own back gesture. If it doesn't have one, nothing happens there.
+      if (x <= 24 || x >= innerWidth - 24) mode = 'edge'; else if (o.on(e.target)) { mode = '?'; trail = [[e.timeStamp, x]]; }
+    }, { passive: true });
+    screen.addEventListener('touchmove', (e) => {
+      if (!mode || mode === 'y' || busy) return;
+      const t = e.touches[0]; dx = t.clientX - x;
+      if (mode === 'edge') { if (Math.abs(dx) > 1.3 * Math.abs(t.clientY - y) && e.cancelable) e.preventDefault(); return; }
+      if (mode === '?') {
+        const a = Math.abs(dx), b = Math.abs(t.clientY - y);
+        if (a < 9 && b < 9) return;
+        if (a < 1.3 * b || !e.cancelable) { mode = 'y'; return; }
+        mode = 'x'; screen.dataset.sliding = '1'; tabs.classList.add('drag'); x += Math.sign(dx) * 9; dx = t.clientX - x;
+      }
+      if (e.cancelable) e.preventDefault();
+      trail.push([e.timeStamp, t.clientX]); if (trail.length > 6) trail.shift();
+      const s = dx < 0 ? 1 : -1; if (s !== side) next(s);
+      if (!calm.matches) place(there(o.at() + s) ? dx : dx * .22);
+    }, { passive: false });
+    const up = (e) => {
+      if (mode !== 'x') { mode = ''; return; }
+      busy = true;
+      const [t0, x0] = trail[0], [t1, x1] = trail[trail.length - 1], v = e.timeStamp - t1 > 90 ? 0 : (x1 - x0) / Math.max(1, t1 - t0);
+      const to = o.at() + side, yes = e.type === 'touchend' && there(to) && (Math.abs(dx) > w() * .38 || (Math.abs(v) > .35 && Math.sign(v) === -side && Math.abs(dx) > 24));
+      const done = () => { if (yes) o.go(to); else o.stay(); end(); };
+      if (calm.matches) return done();
+      const from = page.style.transform, rest = yes ? -side * w() : 0, ms = Math.max(140, Math.min(300, Math.abs(rest - dx) / Math.max(1.1, Math.abs(v)))), g = ghost && ghost.style.transform;
+      tabs.classList.remove('drag'); tabs.style.setProperty('--at', Math.max(0, Math.min(o.count - 1, yes ? to : Math.min(o.at(), o.count - 1))));
+      if (ghost) move(ghost, [{ transform: g }, { transform: `translateX(${rest + side * w()}px)` }], ms, 'cubic-bezier(.2, .8, .3, 1)', { fill: 'forwards' });
+      const a = move(page, [{ transform: from }, { transform: `translateX(${rest}px)` }], ms, 'cubic-bezier(.2, .8, .3, 1)', { fill: 'forwards' });
+      if (yes && navigator.vibrate) navigator.vibrate(6);
+      const finish = () => { done(); if (a) a.cancel(); };
+      if (a) { a.onfinish = finish; } else finish();
+    };
+    screen.addEventListener('touchend', up); screen.addEventListener('touchcancel', up);
+  }
+
+  window.Motion = { pager, enter, pop, rings, numbers, shake, trail, hide, pullToClose, bounce, swipe, move, calm };
 })();

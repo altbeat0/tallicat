@@ -196,3 +196,26 @@ test('counts days filled in in a row', () => {
   s.days[T] = { h: true };
   assert.equal(L.streak(s, T), 4);
 });
+
+test('a run of holidays can be stretched, shortened and never loses lectures', () => {
+  const { s, id } = make([['A', 7, 10]]);
+  s.days['2027-01-22'] = { l: [{ s: id.A, u: id.A, st: 'yes' }] };
+  s.days['2027-01-20'] = { h: true };
+  assert.equal(L.holidaysUntil(s, '2027-01-20', '2027-01-25'), 5);
+  assert.equal(L.holidayEnd(s, '2027-01-20'), '2027-01-25');
+  assert.equal(L.stats(s).subjects[0].t, 10);
+  assert.equal(L.holidaysUntil(s, '2027-01-20', '2027-01-21'), -4);
+  assert.equal(L.holidayEnd(s, '2027-01-20'), '2027-01-21');
+  assert.equal(L.stats(s).subjects[0].t, 11);
+  assert.equal(L.holidaysUntil(s, '2027-01-20', '2027-01-19'), null);
+  assert.equal(L.holidaysUntil(s, '2027-01-20', ''), null);
+  assert.equal(L.holidaysUntil(s, '2027-01-20', '2028-01-19'), null);
+});
+
+test('history ends where the totals are', () => {
+  const { s, id } = make([['A', 7, 10], ['B', 0, 0]]), day = (k, st) => { s.days[k] = { l: [{ s: id.A, u: id.A, st }] }; };
+  day('2027-01-19', 'no'); day('2027-01-18', 'yes'); day('2027-01-20', 'off'); s.days['2027-01-21'] = { h: true, l: [{ s: id.A, u: id.A, st: 'no' }] };
+  assert.deepEqual(L.history(s, id.A), [{ k: '2027-01-18', a: 8, t: 11 }, { k: '2027-01-19', a: 8, t: 12 }]);
+  const x = L.stats(s).subjects[0]; assert.deepEqual([x.a, x.t], [8, 12]);
+  assert.deepEqual(L.history(s, id.B), []);
+});
