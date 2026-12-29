@@ -26,4 +26,6 @@ No build step and no dependencies. GitHub Pages serves the files as they are.
 
 Attendance is stored only on each person's phone, under `tallykitten:v2`.
 
-To see one scene, add its name to the address: `?cat=ball`, `pounce`, `box`, `wash`, `chase`, `stroll`, `close`, `hi5`, `away`, `study`, `sleepy`, `coffee`, `binge`, `sad`, `hungry`, `fat`, `fancy`, `gym`, `date`, `drunk`, `sick` or `loo`.
+To see one scene, add its name to the address: `?cat=ball`, `pounce`, `box`, `wash`, `chase`, `stroll`, `close`, `hi5`, `away`, `glass`, `fish`, `rain`, `study`, `sleepy`, `coffee`, `binge`, `sad`, `hungry`, `fat`, `fancy`, `gym`, `date`, `drunk`, `sick` or `loo`.
+
+Where you touch the cat matters: ears, nose, cheeks, tail, paws, belly and its things all react differently. Holding, pulling up and pushing down work too. It's all under "taps" in `cat.js`.

@@ -46,8 +46,10 @@
     try { localStorage.setItem(SCENE, p); } catch (e) { /* fine */ }
     return p;
   }
+  let worn = Math.floor(Math.random() * 4);
   function put(p) {
-    const s = X.SCENES[p] || X.DRAFTS[p];
+    let s = X.SCENES[p];
+    if (s && s.looks) s = s.looks[worn = (worn + 1 + Math.floor(Math.random() * (s.looks.length - 1))) % s.looks.length];
     // There is only one head. It goes home first, then into the place the new drawing has for it.
     const hop = $('.hop'); home.before(hop);
     $('#sceneBack').innerHTML = s ? s.art || s.back : ''; $('#sceneFront').innerHTML = (s && s.front) || ''; $('#hat').innerHTML = (s && s.hat) || '';
@@ -69,7 +71,7 @@
     el.classList.toggle('night', h < 5 || h >= 22);
     if (fresh !== true && ((t - moved < 80000) || (h === hour && t - since < 90000 && fresh !== 'new'))) return;
     const first = hour < 0; hour = h; since = t;
-    if (first) { const asked = (/[?&]cat=(\w+)/.exec(location.search) || [])[1]; put(X.SCENES[asked] || X.DRAFTS[asked] || ['curl', 'loaf', 'lie', 'belly', 'stretch'].includes(asked) ? asked : choose(d)); if (asked) moved = t + 6e5; } else pose(choose(d));
+    if (first) { const asked = (/[?&]cat=(\w+)/.exec(location.search) || [])[1]; put(X.SCENES[asked] || ['curl', 'loaf', 'lie', 'belly', 'stretch'].includes(asked) ? asked : choose(d)); if (asked) moved = t + 6e5; } else pose(choose(d));
   }
   // Enough petting and it flops onto its back. When you stop, it gets up and carries on.
   let before = '', up2;
@@ -129,7 +131,7 @@
   function trick() {
     let all = false;
     if (!deck.length) {
-      deck = Object.keys(X.SCENES).filter((p) => !['fancy', 'stroll', 'chase', 'away'].includes(p)).concat('curl', 'loaf', 'lie', 'belly', 'stretch').filter((p) => p !== el.dataset.pose);
+      deck = Object.keys(X.SCENES).filter((p) => !['stroll', 'chase', 'away'].includes(p)).concat('curl', 'loaf', 'lie', 'belly', 'stretch').filter((p) => p !== el.dataset.pose);
       for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
       all = round++ > 0;
     }
