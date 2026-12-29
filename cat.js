@@ -175,7 +175,7 @@
     M.move($('.paws'), Array.from({ length: 9 }, (_, i) => ({ transform: i === 0 || i === 8 ? 'none' : `translate(${i % 2 ? -9 : 5}px, ${i % 2 ? 7 : -3}px) rotate(${i % 2 ? -5 : 4}deg)` })), 1000, 'ease-in-out');
     if (navigator.vibrate) navigator.vibrate([10, 60, 10, 60, 10, 60, 10]);
   }
-  function arch(e) { M.move($('.body, .jiggle, .wiggle, .plank'), [{ transform: 'none' }, { transform: 'scaleY(1.13)' }, { transform: 'none' }], 620, 'ease-in-out'); if (el.dataset.pose === 'belly') trap(); else poke(e, 'back'); }
+  function arch(e) { M.move($(`#sceneBack :is(.body, .jiggle, .wiggle, .plank, .gallop), [data-p="${el.dataset.pose}"] .body`), [{ transform: 'none' }, { transform: 'scaleY(1.13)' }, { transform: 'none' }], 620, 'ease-in-out'); if (el.dataset.pose === 'belly') trap(); else poke(e, 'back'); }
   function friend() { feel('shock', 2000); say(talk('friend'), 2200); M.move($('.friend'), [{ transform: 'none' }, { transform: 'translateY(-7px)' }, { transform: 'none' }], 380); hearts(2); }
   // Whatever is lying around gets knocked off the edge, by accident of course.
   function prop(e) {
