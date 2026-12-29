@@ -130,7 +130,10 @@ h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
 
 #tabs { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar); display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 7px 14px 0; border-top: 2.6px solid #5B4034; background: rgba(207, 231, 243, .74); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
 #tabs .pill { position: absolute; top: 7px; left: 14px; width: calc((100% - 40px) / 3); height: 44px; border-radius: 22px; background: #FFFDF7; box-shadow: 0 1px 5px rgba(74, 53, 44, .14); transform: translateX(calc(var(--at, 0) * (100% + 6px))); transition: transform .36s cubic-bezier(.3, 1.25, .5, 1); }
-#tabs.drag .pill { transition: none; }
+/* While two tabs slide: the highlight keeps time with them, and the slow things (blur, the cat's own movements) wait. */
+.sliding #tabs .pill { transition: transform var(--ms, .3s) cubic-bezier(.25, .6, .3, 1); } .sliding #tabs.drag .pill { transition: none; }
+.sliding #page { will-change: transform; } .sliding #tabs { background: #DCEBEF; -webkit-backdrop-filter: none; backdrop-filter: none; } .sliding #page > .head, .sliding #page > .rings { -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; } .sliding.scrolled #page > .head, .sliding .scrolled #page > .head { background: #FFF6E5; }
+.sliding #cat *, .sliding #cat { animation-play-state: paused !important; }
 #tabs[hidden] { display: none; }
 #tabs button { position: relative; height: 44px; border-radius: 22px; font-weight: 800; color: #3C525F; transition: color .2s, transform .16s; }
 #tabs button[aria-current] { color: var(--ink); font-weight: 900; }

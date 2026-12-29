@@ -299,20 +299,22 @@
 
   /* ---------- drawing ---------- */
   const SCREENS = { day: dayScreen, calendar: calendarScreen, subjects: subjectsScreen, settings: settingsScreen };
+  function mark(v) {
+    for (const b of $('tabs').querySelectorAll('button')) {
+      if (b.dataset.v === v || (v === 'settings' && b.dataset.v === 'subjects')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    }
+  }
   function render(top, from) {
     const el = $('screen'), page = $('page'), y = el.scrollTop, a = document.activeElement;
     const focus = a && el.contains(a) && a.dataset.act ? [a.dataset.act, a.dataset.i, a.dataset.v, a.dataset.k] : null;
     const isSetup = !S.subjects.length;
-    page.innerHTML = isSetup ? setup() : SCREENS[view]();
+    if (from && from.nodes) page.replaceChildren(...from.nodes); else page.innerHTML = isSetup ? setup() : SCREENS[view]();
     $('tabs').hidden = isSetup;
     $('app').classList.toggle('setup', isSetup);
     page.classList.toggle('planning', planning());
     const shown = S.subjects.length && (view === 'day' ? S.days[date] : view === 'calendar' ? now().days[picked] : S.days[today]);
     Cat.wear(shown && shown.h ? 'shades' : planning() ? 'specs' : '');
-    $('tabs').style.setProperty('--at', { day: 0, calendar: 1 }[view] ?? 2);
-    for (const b of $('tabs').querySelectorAll('button')) {
-      if (b.dataset.v === view || (view === 'settings' && b.dataset.v === 'subjects')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-    }
+    $('tabs').style.setProperty('--at', { day: 0, calendar: 1 }[view] ?? 2); mark(view);
     el.scrollTop = top ? 0 : y;
     M.rings(page); M.numbers(page);
     if (from && from.still) { /* it's already where it should be */ } else if (from) M.enter(from.what ? page.querySelector(from.what) : page, from.x || 0, from.y || 0);
@@ -625,7 +627,7 @@
   M.pager($('screen'), $('page'), $('tabs'), {
     count: 3, at: () => ORDER.indexOf(view), look, stay: () => $('tabs').style.setProperty('--at', Math.min(2, ORDER.indexOf(view))),
     on: (el) => S.subjects.length > 0 && !el.closest('input') && !onTitle(el),
-    go: (i) => { turnTo(ORDER[i]); render(true, { still: true }); }
+    mark: (i) => mark(ORDER[i]), go: (i, nodes) => { turnTo(ORDER[i]); render(true, { still: true, nodes }); }
   });
   // On the title bar, a swipe changes the day or the month, like its arrows.
   function onTitle(el) { return (view === 'day' || view === 'calendar') && !!el.closest('#page > .head'); }

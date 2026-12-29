@@ -27,6 +27,12 @@
     });
   }
 
+  // Remembers what a screen shows without animating it, for one that slides in already finished.
+  function known(root) {
+    root.querySelectorAll('circle[data-ring]').forEach((c) => last.set(c.dataset.ring, c.getAttribute('stroke-dasharray')));
+    root.querySelectorAll('[data-n]').forEach((el) => seen.set(el.dataset.k, +el.dataset.n));
+  }
+
   // Numbers roll to their new value along with the ring.
   const seen = new Map();
   function numbers(root) {
@@ -84,12 +90,13 @@
   // iPhones stretch at the ends by themselves. This gives other phones the same feel.
   function bounce(scroller, page, ios, far) {
     if (ios) { scroller.addEventListener('scroll', () => { if (scroller.scrollTop < -80) far(); }, { passive: true }); return; }
-    let y = 0, off = 0, on = false;
+    let x = 0, y = 0, off = 0, on = false;
     const max = () => scroller.scrollHeight - scroller.clientHeight;
-    scroller.addEventListener('touchstart', (e) => { y = e.touches[0].clientY; on = e.touches.length === 1; off = 0; }, { passive: true });
+    scroller.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; on = e.touches.length === 1; off = 0; }, { passive: true });
     scroller.addEventListener('touchmove', (e) => {
       if (!on || calm.matches || scroller.dataset.sliding) return;
       const now = e.touches[0].clientY, d = now - y;
+      if (!off && Math.abs(e.touches[0].clientX - x) > Math.abs(d)) return;
       if ((scroller.scrollTop <= 0 && d > 0) || (scroller.scrollTop >= max() - 1 && d < 0)) {
         const h = scroller.clientHeight, pull = Math.abs(d);
         off = Math.sign(d) * (1 - 1 / ((pull * 0.5) / h + 1)) * h;   // the further you pull, the more it resists
@@ -99,7 +106,7 @@
     }, { passive: true });
     const up = () => {
       on = false;
-      if (!off) return;
+      if (!off || scroller.dataset.sliding) { off = 0; return; }
       const from = page.style.transform; page.style.transform = ''; off = 0;
       move(page, [{ transform: from }, { transform: 'none' }], 420);
     };
@@ -119,14 +126,15 @@
   }
 
   /* Swipe between tabs. Both screens move with the finger, and letting go early puts them back.
-     o.at = which tab is showing, o.look(i) = what tab i would show, o.go(i) = really go there, o.on = whether a swipe may start here. */
+     o.at = which tab is showing, o.look(i) = what tab i would show, o.mark(i) = light up tab i, o.go(i, nodes) = really go there with what's already drawn, o.on = whether a swipe may start here.
+     To stay smooth, everything slow happens before the screens start to move or not at all. */
   function pager(screen, page, tabs, o) {
-    let x = 0, y = 0, dx = 0, mode = '', side = 0, ghost = null, busy = false, trail = [];
-    const w = () => screen.clientWidth, there = (i) => i >= 0 && i < o.count;
+    let x = 0, y = 0, dx = 0, mode = '', side = 0, ghost = null, land = null, trail = [];
+    const app = tabs.parentNode, w = () => screen.clientWidth, there = (i) => i >= 0 && i < o.count, clamp = (n) => Math.max(0, Math.min(o.count - 1, n));
+    const put = (el, d) => { el.style.transform = `translate3d(${d.toFixed(1)}px, 0, 0)`; };
     const place = (d) => {
-      page.style.transform = `translateX(${d.toFixed(1)}px)`;
-      if (ghost) ghost.style.transform = `translateX(${(d + side * w()).toFixed(1)}px)`;
-      tabs.style.setProperty('--at', Math.max(0, Math.min(o.count - 1, Math.min(o.at(), o.count - 1) - (ghost ? d / w() : 0))).toFixed(3));
+      put(page, d); if (ghost) put(ghost, d + side * w());
+      tabs.style.setProperty('--at', clamp(clamp(o.at()) - (ghost ? d / w() : 0)).toFixed(3));
     };
     const drop = () => { if (ghost) ghost.remove(); ghost = null; side = 0; };
     const next = (s) => {
@@ -135,45 +143,48 @@
       const see = o.look(o.at() + s);
       ghost = page.cloneNode(false); ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
       ghost.className = see.cls; ghost.innerHTML = see.html;
-      ghost.style.cssText = `position:absolute;left:0;right:0;top:${screen.scrollTop}px;transform:translateX(${s * w()}px)`;
-      screen.append(ghost); rings(ghost); numbers(ghost);
+      ghost.style.cssText = `position:absolute;left:0;right:0;top:${screen.scrollTop}px`; put(ghost, s * w());
+      screen.append(ghost); known(ghost);
     };
-    const end = () => { drop(); page.style.transform = ''; tabs.classList.remove('drag'); delete screen.dataset.sliding; mode = ''; busy = false; };
+    const end = () => { drop(); page.style.transform = ''; app.classList.remove('sliding'); tabs.classList.remove('drag'); tabs.style.removeProperty('--ms'); delete screen.dataset.sliding; mode = ''; land = null; };
     screen.addEventListener('touchstart', (e) => {
-      mode = ''; if (busy || e.touches.length !== 1) return;
+      if (land) land();   // a second swipe doesn't have to wait for the first
+      mode = ''; if (e.touches.length !== 1) return;
       const t = e.touches[0]; x = t.clientX; y = t.clientY; dx = 0;
       // The very edges belong to the phone's own back gesture. If it doesn't have one, nothing happens there.
       if (x <= 24 || x >= innerWidth - 24) mode = 'edge'; else if (o.on(e.target)) { mode = '?'; trail = [[e.timeStamp, x]]; }
     }, { passive: true });
     screen.addEventListener('touchmove', (e) => {
-      if (!mode || mode === 'y' || busy) return;
+      if (!mode || mode === 'y') return;
       const t = e.touches[0]; dx = t.clientX - x;
       if (mode === 'edge') { if (Math.abs(dx) > 1.3 * Math.abs(t.clientY - y) && e.cancelable) e.preventDefault(); return; }
       if (mode === '?') {
         const a = Math.abs(dx), b = Math.abs(t.clientY - y);
         if (a < 9 && b < 9) return;
         if (a < 1.3 * b || !e.cancelable) { mode = 'y'; return; }
-        mode = 'x'; screen.dataset.sliding = '1'; tabs.classList.add('drag'); x += Math.sign(dx) * 9; dx = t.clientX - x;
+        // Start from where the finger is now, so the screen doesn't jump to catch up.
+        mode = 'x'; screen.dataset.sliding = '1'; app.classList.add('sliding'); tabs.classList.add('drag'); side = 0; next(dx < 0 ? 1 : -1); x = t.clientX - Math.sign(dx); dx = Math.sign(dx);
       }
       if (e.cancelable) e.preventDefault();
       trail.push([e.timeStamp, t.clientX]); if (trail.length > 6) trail.shift();
-      const s = dx < 0 ? 1 : -1; if (s !== side) next(s);
+      const s = dx < 0 ? 1 : dx > 0 ? -1 : side; if (s !== side) next(s);
       if (!calm.matches) place(there(o.at() + s) ? dx : dx * .22);
     }, { passive: false });
     const up = (e) => {
       if (mode !== 'x') { mode = ''; return; }
-      busy = true;
       const [t0, x0] = trail[0], [t1, x1] = trail[trail.length - 1], v = e.timeStamp - t1 > 90 ? 0 : (x1 - x0) / Math.max(1, t1 - t0);
       const to = o.at() + side, yes = e.type === 'touchend' && there(to) && (Math.abs(dx) > w() * .38 || (Math.abs(v) > .35 && Math.sign(v) === -side && Math.abs(dx) > 24));
-      const done = () => { if (yes) o.go(to); else o.stay(); end(); };
-      if (calm.matches) return done();
-      const from = page.style.transform, rest = yes ? -side * w() : 0, ms = Math.max(140, Math.min(300, Math.abs(rest - dx) / Math.max(1.1, Math.abs(v)))), g = ghost && ghost.style.transform;
-      tabs.classList.remove('drag'); tabs.style.setProperty('--at', Math.max(0, Math.min(o.count - 1, yes ? to : Math.min(o.at(), o.count - 1))));
-      if (ghost) move(ghost, [{ transform: g }, { transform: `translateX(${rest + side * w()}px)` }], ms, 'cubic-bezier(.2, .8, .3, 1)', { fill: 'forwards' });
-      const a = move(page, [{ transform: from }, { transform: `translateX(${rest}px)` }], ms, 'cubic-bezier(.2, .8, .3, 1)', { fill: 'forwards' });
+      let done = false;
+      const finish = () => { if (done) return; done = true; if (yes) o.go(to, ghost && [...ghost.childNodes]); else o.stay(); end(); if (a) a.cancel(); };
+      let a = null; mode = '';
+      if (calm.matches) return finish();
+      // Carry on at the speed the finger was going, then ease to a stop. This curve sets off at 2.4 times its average speed.
+      const at = there(to) ? dx : dx * .22, rest = yes ? -side * w() : 0, speed = Math.sign(v) === Math.sign(rest - at) ? Math.abs(v) : 0;
+      const ms = Math.round(Math.max(190, Math.min(420, 2.4 * Math.abs(rest - at) / Math.max(1, speed)))), curve = 'cubic-bezier(.25, .6, .3, 1)', go = (el, p, q) => el.animate([{ transform: `translate3d(${p}px, 0, 0)` }, { transform: `translate3d(${q}px, 0, 0)` }], { duration: ms, easing: curve, fill: 'forwards' });
+      tabs.classList.remove('drag'); tabs.style.setProperty('--ms', ms + 'ms'); tabs.style.setProperty('--at', yes ? to : clamp(o.at())); if (yes) o.mark(to);
+      if (ghost) go(ghost, at + side * w(), rest + side * w());
+      a = go(page, at, rest); a.onfinish = finish; land = finish;
       if (yes && navigator.vibrate) navigator.vibrate(6);
-      const finish = () => { done(); if (a) a.cancel(); };
-      if (a) { a.onfinish = finish; } else finish();
     };
     screen.addEventListener('touchend', up); screen.addEventListener('touchcancel', up);
   }
