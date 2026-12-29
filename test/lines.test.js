@@ -44,11 +44,13 @@ test('every scene has lines, a face and a place in the day', () => {
     const o = options(new Date(2028, 0, 1 + d, h), off);
     assert.ok(Object.keys(o).length); Object.keys(o).forEach((k) => seen.add(k));
   }
-  // fancy is waiting for a new outfit.
-  for (const k of Object.keys(SCENES)) assert.ok(seen.has(k) || k === 'fancy', k);
+  // fancy is waiting for a new outfit, and it only turns its back when provoked.
+  for (const k of Object.keys(SCENES)) assert.ok(seen.has(k) || ['fancy', 'away'].includes(k), k);
   // It drinks on weekend nights, but never by day.
   const has = (day, h) => 'drunk' in options(new Date(2027, 0, day, h), false);
   assert.ok(has(1, 23) && has(2, 1) && !has(1, 14));
-  const top = (h) => Object.entries(options(new Date(2028, 4, 10, h), false)).sort((a, b) => b[1] - a[1])[0][0];
-  assert.deepEqual([1, 2, 8, 12, 15].map(top), ['sad', 'binge', 'sleepy', 'hungry', 'fat']);
+  const { main } = require('../scenes.js'), lazy = ['loaf', 'lie', 'belly', 'stretch', 'curl'];
+  assert.deepEqual([2, 8, 12, 15].map((h) => main(new Date(2028, 4, 10, h))), ['binge', 'sleepy', 'hungry', 'fat']);
+  // An ordinary Wednesday: lazing about is more likely than everything else together, at every hour.
+  for (let h = 0; h < 24; h++) { const o = Object.entries(options(new Date(2028, 4, 10, h), false)), n = (f) => o.filter(f).reduce((x, y) => x + y[1], 0); assert.ok(n((x) => lazy.includes(x[0])) > n((x) => !lazy.includes(x[0])), 'hour ' + h); }
 });

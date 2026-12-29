@@ -147,6 +147,7 @@
     woken: ['hm? what?', 'I wasn\u2019t asleep', 'why did you stop?', 'put it back'],
     long: ['I\u2019m looong', 'how tall am I?', 'put me down', 'stretchy'],
     flat: ['pancake', 'too heavy', 'I live here now', 'squish'],
+    tricks: ['that\u2019s everything I do!', 'again, from the top?', 'you\u2019ve seen it all'],
     belly: ['belly. yes', 'don\u2019t you dare stop', 'I\u2019m melting', 'okay you win', 'purrrrrrr', 'this is the spot', 'soi soi krleta hu'],
     sulk: ['hmph.', 'enough.', 'I\u2019m telling sir', 'nope. rolling over', 'personal space!', 'rude.'],
     butterfly: ['ooh', 'butterfly!', 'come back!', 'I could catch it. I won\u2019t', 'pretty'],
