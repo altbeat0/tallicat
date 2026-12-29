@@ -48,6 +48,6 @@ test('every scene has lines, a face and a place in the day', () => {
   // It drinks on weekend nights, but never by day.
   const has = (day, h) => 'drunk' in options(new Date(2027, 0, day, h), false);
   assert.ok(has(1, 23) && has(2, 1) && !has(1, 14));
-  const at = (h) => Object.keys(options(new Date(2028, 4, 10, h), false));
-  assert.deepEqual([at(8), at(12), at(15)], [['sleepy'], ['hungry'], ['fat']]);
+  const top = (h) => Object.entries(options(new Date(2028, 4, 10, h), false)).sort((a, b) => b[1] - a[1])[0][0];
+  assert.deepEqual([1, 2, 8, 12, 15, 21].map(top), ['sad', 'binge', 'sleepy', 'hungry', 'fat', 'fancy']);
 });

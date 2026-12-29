@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const M = window.Motion, T = window.CatTalk, talk = (k, fill) => T.draw(T.LINES[k], fill), X = window.CatScenes;
-  let el, bubble, nap, hush, wants = () => [], pokes = 0, lastPoke = 0, calmCat = () => false, dayOff = () => false, moved = 0, sulk = 0;
+  let el, home, bubble, nap, hush, wants = () => [], pokes = 0, lastPoke = 0, calmCat = () => false, dayOff = () => false, moved = 0, sulk = 0;
   const $ = (q) => el.querySelector(q), tail = () => $(`[data-p="${el.dataset.pose}"] .tail, #sceneBack .tail`);
 
   function feel(face, ms) {
@@ -47,7 +47,11 @@
   }
   function put(p) {
     const s = X.SCENES[p];
-    $('#sceneBack').innerHTML = s ? s.back : ''; $('#sceneFront').innerHTML = s ? s.front : '';
+    // There is only one head. It goes home first, then into the place the new drawing has for it.
+    const hop = $('.hop'); home.before(hop);
+    $('#sceneBack').innerHTML = s ? s.art || s.back : ''; $('#sceneFront').innerHTML = (s && s.front) || ''; $('#hat').innerHTML = (s && s.hat) || '';
+    const slot = $('.slot'); if (slot) slot.append(hop);
+    for (const v of ['hx', 'ht']) if (s && s[v]) el.style.setProperty('--' + v, s[v] + '%'); else el.style.removeProperty('--' + v);
     el.dataset.pose = p; el.dataset.rig = s ? s.rig || 'sit' : 'nap';
     el.dataset.rest = s ? s.face : 'sleep';
     clearTimeout(nap); el.dataset.face = el.dataset.rest;
@@ -62,11 +66,22 @@
   function settle(fresh) {
     const d = new Date(), h = d.getHours(), t = Date.now();
     el.classList.toggle('night', h < 5 || h >= 22);
-    if (fresh !== true && ((t - moved < 180000) || (h === hour && t - since < 200000 && fresh !== 'new'))) return;
+    if (fresh !== true && ((t - moved < 80000) || (h === hour && t - since < 90000 && fresh !== 'new'))) return;
     const first = hour < 0; hour = h; since = t;
     if (first) { const asked = (/[?&]cat=(\w+)/.exec(location.search) || [])[1]; put(X.SCENES[asked] || ['curl', 'loaf', 'lie', 'belly', 'stretch'].includes(asked) ? asked : choose(d)); if (asked) moved = t + 6e5; } else pose(choose(d));
   }
-  function rollOver() { moved = Date.now(); pose(choose(new Date())); }
+  // Enough petting and it flops onto its back. When you stop, it gets up and carries on.
+  let before = '', up2;
+  function rollOver() {
+    moved = Date.now(); clearTimeout(up2);
+    up2 = setTimeout(() => { moved = Date.now() - 40000; const p = before; before = ''; pose(p); }, 9000);
+    if (el.dataset.pose === 'belly') return;
+    before = el.dataset.pose;
+    const flop = () => { put('belly'); feel('blush', 6000); };
+    const over = M.move($('svg'), [{ transform: 'none' }, { transform: 'translateX(-4%) rotate(-9deg) scaleY(.8)' }], 190, 'ease-in');
+    if (!over) return flop();
+    over.finished.then(() => { flop(); M.move($('svg'), [{ transform: 'translateX(5%) rotate(10deg) scaleY(.8)' }, { transform: 'translateX(-1%) rotate(-3deg) scaleY(1.05)', offset: .6 }, { transform: 'none' }], 520, 'cubic-bezier(.3, 1.2, .5, 1)'); });
+  }
 
   /* ---------- things it does by itself ---------- */
   const busy = () => document.hidden || document.querySelector('dialog[open]') || el.dataset.face !== el.dataset.rest || calmCat();
@@ -109,15 +124,22 @@
     const t = Date.now();
     if (t < sulk) return;
     pokes = t - lastPoke < 2500 ? pokes + 1 : 1; lastPoke = t;
-    if (pokes >= 6) { pokes = 0; sulk = t + 2500; feel(el.dataset.rest); say(talk('sulk')); rollOver(); return; }
+    if (pokes >= 6) { pokes = 0; sulk = t + 2500; feel(el.dataset.rest); say(talk('sulk')); moved = t - 50000; pose('away'); return; }
     // Useful things first, then every other poke is just chat.
     const facts = wants(), turn = poke.n = (poke.n || 0) + 1, text = facts.length && turn % 2 ? facts[((turn - 1) / 2) % facts.length] : doing() && Math.random() < .6 ? T.draw(T.LINES.scene[doing()]) : T.small(new Date(), dayOff());
     feel('up', readable(text) + 200); hop(6); say(text, readable(text));
   }
-  function purr() { feel('happy', 1900); say(talk('stroke'), 1700); hearts(2); if (navigator.vibrate) navigator.vibrate([12, 40, 12, 40, 12]); }
+  let strokes = 0, lastRub = 0;
+  function purr() {
+    const t = Date.now(); strokes = t - lastRub < 8000 ? strokes + 1 : 1; lastRub = t;
+    const down = el.dataset.pose === 'belly';
+    feel('blush', down ? 5000 : 2600); say(talk(down ? 'belly' : 'stroke'), 1700); hearts(down ? 3 : 2);
+    if (down || strokes > 2 || (strokes === 2 && Math.random() < .6)) rollOver();
+    if (navigator.vibrate) navigator.vibrate([12, 40, 12, 40, 12]);
+  }
 
   function init(box, o) {
-    el = box; bubble = box.querySelector('#say'); wants = o.lines; calmCat = o.quiet; dayOff = o.dayOff;
+    el = box; home = document.createComment('head'); box.querySelector('.hop').after(home); bubble = box.querySelector('#say'); wants = o.lines; calmCat = o.quiet; dayOff = o.dayOff;
     settle(true); setInterval(() => settle(false), 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(Date.now() - since > 60000 ? 'new' : false); });
     setTimeout(greet, 1500); setTimeout(visitor, 16000); setTimeout(sleepTalk, 45000);
@@ -152,7 +174,7 @@
   // With "Quiet cat" on, it still reacts to a poke but leaves people alone otherwise.
   const unless = (f) => (...a) => { if (!calmCat()) f(...a); };
   window.Cat = {
-    init, wear, settle,
+    init, wear, settle, pet: purr, show: (p) => { moved = Date.now() + 6e5; clearTimeout(up2); before = ''; pose(p); },
     attended: unless(() => { feel('happy', 900); flick(); if (Math.random() < .3) say(talk('attended'), 1400); }),
     missed: unless(() => { feel('peek', 1300); if (Math.random() < .4) say(talk('missed'), 1700); }),
     done: unless((text) => { feel('happy', 2400); hop(5); hearts(4); M.trail(el); say(text, 2600); }),

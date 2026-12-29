@@ -76,6 +76,15 @@
 
     // What it says in the middle of something. The names match scenes.js.
     scene: {
+      ball: ['mine', 'throw it', 'again. again!', 'the ball started it', 'I nearly had it', 'where did it go?'],
+      pounce: ['shh. I\u2019m invisible', 'wait for it...', 'the red dot is back', 'today I catch it', 'don\u2019t move'],
+      box: ['this is my box', 'I fit. I sit', 'you can\u2019t see me', 'best house ever', 'five stars. would sit again'],
+      wash: ['getting ready', 'don\u2019t look, I\u2019m bathing', 'behind the ears too', 'almost clean', 'I woke up like this'],
+      chase: ['come back here!', 'so fast. so fast', 'it\u2019s getting away!', 'zoom', 'cardio, I guess'],
+      stroll: ['just walking', 'evening walk', 'I live over there', 'don\u2019t follow me. okay, follow me', 'going nowhere. slowly'],
+      close: ['hi', 'whatcha doing?', 'is that your phone?', 'I can see your attendance', 'too close?', 'boop'],
+      hi5: ['high five!', 'let me in', 'what\u2019s this button?', 'I left a paw print. sorry', 'touch it. it\u2019s soft'],
+      away: ['not talking to you', 'I\u2019m not upset. I\u2019m facing the wall', 'say sorry', 'hmph', 'okay, one pet. one'],
       study: ['shh. studying', 'I\u2019ve read this line four times', 'highlighting everything', 'is this in the syllabus?', 'one more page', 'page 1 of 900', 'I understand none of this', 'exam tomorrow? no? phew', 'I\u2019ll make notes. later', 'bare act. bare minimum', 'kal se pakka padhai'],
       sleepy: ['nnngh', 'who invented 8 am?', 'eyes open. brain closed', 'is it... Tuesday?', 'don\u2019t talk to me yet', 'I\u2019m up. I\u2019m up...', 'yaaawn', 'loading... please wait', 'this mug is my friend', 'just resting my eyes', 'why is the sun so loud', 'ninni a rhi', 'soi soi krleta hu', 'paanch minute aur', 'godi mein soi soi', 'aaj college nhi jaana'],
       coffee: ['dip... and crunch', 'the biscuit fell in. nooo', 'slurp', 'three seconds. no longer', 'want a biscuit?', 'one sip, one thought', 'ahhh', 'break time is sacred', 'too hot. too hot. okay', 'chai pila do'],
@@ -120,6 +129,7 @@
     planOver: ['glasses off', 'good planning', 'forgetting all of that', 'back to napping'],
     holiday: ['holiday!', 'finally', 'nap day', 'sunglasses on', 'no college? purrfect', 'beach? no? okay'],
     stroke: ['purrr', 'prrrrr', 'yes. there', 'don\u2019t stop', 'mmm', 'more, please', 'left a bit', 'purr purr', 'best human'],
+    belly: ['belly. yes', 'don\u2019t you dare stop', 'I\u2019m melting', 'okay you win', 'purrrrrrr', 'this is the spot', 'soi soi krleta hu'],
     sulk: ['hmph.', 'enough.', 'I\u2019m telling sir', 'nope. rolling over', 'personal space!', 'rude.'],
     butterfly: ['ooh', 'butterfly!', 'come back!', 'I could catch it. I won\u2019t', 'pretty'],
     firefly: ['tiny light!', 'ooh, sparkly', 'a star fell', 'follow it?'],
