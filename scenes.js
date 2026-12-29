@@ -78,9 +78,13 @@
     { date: 4, study: 2, loaf: 1, hungry: 1 }, { date: 5, loaf: 2, study: 1 }, { study: 3, binge: 4, loaf: 1, curl: 1 }, { binge: 4, study: 3, curl: 3, loo: 1 }
   ];
   // Being a cat, at any hour it's up.
-  const PLAY = { ball: 2, pounce: 1.5, box: 1.5, wash: 1, chase: 1.5, stroll: 1, close: 1.5, hi5: 1, away: .5 };
+  const PLAY = { ball: 2, pounce: 1.5, box: 1.5, wash: 1, chase: 1.5, stroll: 1, close: 1.5, hi5: 1 };
+  const LAZY = { day: { loaf: .3, lie: .3, belly: .2, stretch: .1, curl: .1 }, night: { curl: .45, loaf: .2, lie: .2, belly: .15 } };
   function options(d, off) {
     const h = d.getHours(), o = { ...(h >= 6 && h < 23 ? PLAY : {}), ...HOURS[h] }, fixed = h === 8 || h === 12 || h === 15;
+    // Mostly it lazes about. That gets a bigger share than everything else put together.
+    const busy = Object.entries(o).reduce((n, [k, w]) => (LAZY.day[k] ? n : n + w), 0), lazy = h >= 6 && h < 22 ? LAZY.day : LAZY.night;
+    for (const k in lazy) o[k] = busy * 1.7 * lazy[k];
     if (off && o.study) { o.belly = (o.belly || 0) + o.study; delete o.study; }
     // About one day in twenty it has a cold.
     if (!fixed && h >= 9 && h < 21 && (d.getDate() * 7 + d.getMonth() * 11 + d.getFullYear()) % 20 === 3) o.sick = 12;
@@ -91,7 +95,7 @@
     return o;
   }
   // Some hours have one thing it's known for. That comes first, and then every other time.
-  const main = (d) => ({ 8: 'sleepy', 12: 'hungry', 15: 'fat' })[d.getHours()] || '';
+  const main = (d) => ({ 2: 'binge', 8: 'sleepy', 12: 'hungry', 15: 'fat' })[d.getHours()] || '';
   const api = { SCENES, options, main };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CatScenes = api;

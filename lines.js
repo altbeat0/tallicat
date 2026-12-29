@@ -129,6 +129,7 @@
     planOver: ['glasses off', 'good planning', 'forgetting all of that', 'back to napping'],
     holiday: ['holiday!', 'finally', 'nap day', 'sunglasses on', 'no college? purrfect', 'beach? no? okay'],
     stroke: ['purrr', 'prrrrr', 'yes. there', 'don\u2019t stop', 'mmm', 'more, please', 'left a bit', 'purr purr', 'best human'],
+    tricks: ['that\u2019s everything I do!', 'again, from the top?', 'you\u2019ve seen it all'],
     belly: ['belly. yes', 'don\u2019t you dare stop', 'I\u2019m melting', 'okay you win', 'purrrrrrr', 'this is the spot', 'soi soi krleta hu'],
     sulk: ['hmph.', 'enough.', 'I\u2019m telling sir', 'nope. rolling over', 'personal space!', 'rude.'],
     butterfly: ['ooh', 'butterfly!', 'come back!', 'I could catch it. I won\u2019t', 'pretty'],

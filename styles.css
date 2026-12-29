@@ -35,6 +35,7 @@ h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
 #cat { position: absolute; left: 0; right: 0; bottom: var(--bar); line-height: 0; pointer-events: none; }
 #cat > svg { display: block; width: 76%; height: auto; margin: 0 auto; transform-origin: 50% 100%; }
 #cat path, #cat ellipse { pointer-events: visiblePainted; cursor: pointer; }
+#cat.playing > svg { pointer-events: auto; }
 @media (max-height: 740px) { #app { --cat: 68px; } #cat > svg { width: 60%; } }
 @media (max-height: 520px) { #app { --cat: 0px; } #cat, #fade { display: none; } }
 .tail { transform-origin: 330px 100px; animation: sway 4.5s ease-in-out infinite; }

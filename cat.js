@@ -121,13 +121,32 @@
     feel('up', 2900); hop(5); say(text, readable(text));
   }
 
+  /* ---------- for the bored ----------
+     Keep tapping and it does something else every few taps. It gets through everything it knows before repeating. */
+  let deck = [], round = 0, playing;
+  function trick() {
+    let all = false;
+    if (!deck.length) {
+      deck = Object.keys(X.SCENES).filter((p) => !['fancy', 'stroll', 'chase', 'away'].includes(p)).concat('curl', 'loaf', 'lie', 'belly', 'stretch').filter((p) => p !== el.dataset.pose);
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      all = round++ > 0;
+    }
+    const p = deck.pop(), text = all ? talk('tricks') : p === 'belly' ? talk('belly') : T.draw(T.LINES.scene[p] || T.LINES.dream);
+    clearTimeout(up2); before = ''; moved = Date.now(); sulk = moved + 450; pose(p);
+    setTimeout(() => { say(text, readable(text)); hearts(all ? 6 : 1); if (all) M.trail(el); }, 420);
+  }
+  // Counts taps that come one after another. While that goes on, near misses count too.
+  function tapAgain() {
+    const t = Date.now(); pokes = t - lastPoke < 4000 ? pokes + 1 : 1; lastPoke = t;
+    el.classList.add('playing'); clearTimeout(playing); playing = setTimeout(() => el.classList.remove('playing'), 4000);
+    if (pokes % 4) return false;
+    trick(); return true;
+  }
+
   function poke() {
-    const t = Date.now();
-    if (t < sulk) return;
-    pokes = t - lastPoke < 2500 ? pokes + 1 : 1; lastPoke = t;
-    if (pokes >= 6) { pokes = 0; sulk = t + 2500; feel(el.dataset.rest); say(talk('sulk')); moved = t - 50000; pose('away'); return; }
-    // Useful things first, then every other poke is just chat.
-    const facts = wants(), turn = poke.n = (poke.n || 0) + 1, text = facts.length && turn % 2 ? facts[((turn - 1) / 2) % facts.length] : doing() && Math.random() < .6 ? T.draw(T.LINES.scene[doing()]) : T.small(new Date(), dayOff());
+    if (Date.now() < sulk || tapAgain()) return;
+    // The first tap gets something useful. After that it's just chat.
+    const facts = wants(), text = facts.length && pokes === 1 ? facts[(poke.n = (poke.n || 0) + 1, poke.n - 1) % facts.length] : doing() && Math.random() < .6 ? T.draw(T.LINES.scene[doing()]) : T.small(new Date(), dayOff());
     feel('up', readable(text) + 200); hop(6); say(text, readable(text));
   }
   let strokes = 0, lastRub = 0;
