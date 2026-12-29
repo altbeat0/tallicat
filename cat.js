@@ -47,7 +47,7 @@
     return p;
   }
   function put(p) {
-    const s = X.SCENES[p];
+    const s = X.SCENES[p] || X.DRAFTS[p];
     // There is only one head. It goes home first, then into the place the new drawing has for it.
     const hop = $('.hop'); home.before(hop);
     $('#sceneBack').innerHTML = s ? s.art || s.back : ''; $('#sceneFront').innerHTML = (s && s.front) || ''; $('#hat').innerHTML = (s && s.hat) || '';
@@ -69,7 +69,7 @@
     el.classList.toggle('night', h < 5 || h >= 22);
     if (fresh !== true && ((t - moved < 80000) || (h === hour && t - since < 90000 && fresh !== 'new'))) return;
     const first = hour < 0; hour = h; since = t;
-    if (first) { const asked = (/[?&]cat=(\w+)/.exec(location.search) || [])[1]; put(X.SCENES[asked] || ['curl', 'loaf', 'lie', 'belly', 'stretch'].includes(asked) ? asked : choose(d)); if (asked) moved = t + 6e5; } else pose(choose(d));
+    if (first) { const asked = (/[?&]cat=(\w+)/.exec(location.search) || [])[1]; put(X.SCENES[asked] || X.DRAFTS[asked] || ['curl', 'loaf', 'lie', 'belly', 'stretch'].includes(asked) ? asked : choose(d)); if (asked) moved = t + 6e5; } else pose(choose(d));
   }
   // Enough petting and it flops onto its back. When you stop, it gets up and carries on.
   let before = '', up2;
@@ -121,15 +121,102 @@
     feel('up', 2900); hop(5); say(text, readable(text));
   }
 
-  function poke() {
+  /* ---------- taps ----------
+     Where you tap matters. The forehead and back get you useful things and chat. Everywhere else gets its own reaction. */
+  let same = '', times = 0;
+  function tapped(e) {
     const t = Date.now();
     if (t < sulk) return;
     pokes = t - lastPoke < 2500 ? pokes + 1 : 1; lastPoke = t;
-    if (pokes >= 6) { pokes = 0; sulk = t + 2500; feel(el.dataset.rest); say(talk('sulk')); moved = t - 50000; pose('away'); return; }
+    const p = where(e); times = p === same && pokes > 1 ? times + 1 : 1; same = p;
+    if (pokes >= 7 || (p === 'tail' && times > 2)) { pokes = 0; sulk = t + 2500; feel(el.dataset.rest); say(talk('sulk')); moved = t - 50000; pose('away'); return; }
+    ({ ear, nose, cheek, tail: tailTap, paw, prop, friend, head: poke, back: arch }[p.split('-')[0]])(e, p);
+  }
+  function where(e) {
+    const n = e.target, on = (q) => n.closest && n.closest(q);
+    if (on('.catface')) {
+      if (el.dataset.face === 'back') return 'head';
+      const m = $('.catface').getScreenCTM(); if (!m) return 'head';
+      const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()), near = (x, y, r) => Math.hypot(at.x - x, at.y - y) < r;
+      return near(78, 82, 13) ? 'nose' : near(43, 86, 15) ? 'cheek' : near(113, 86, 15) ? 'cheek' : at.y < 42 && at.x < 62 ? 'ear-l' : at.y < 42 && at.x > 96 ? 'ear-r' : 'head';
+    }
+    return on('.tail') ? 'tail' : on('.paw, .paws, .swat, .tap, .scrub, .nudge') ? 'paw' : on('.friend') ? 'friend' : on('.prop, .roll, .dot, .think, .moon') ? 'prop' : 'back';
+  }
+  const tell = (k, face, ms) => { const t = talk(k); feel(face, ms || readable(t)); say(t, readable(t)); };
+  function ear(e, p) { if (!M.calm.matches) el.querySelectorAll(p === 'ear-l' ? '.earl' : '.earr').forEach((a) => a.beginElement()); tell('ear', 'peek'); }
+  function nose() {
+    if (times > 2) {
+      times = 0; tell('sneeze', 'squish');
+      return void M.move($('.hop'), [{ transform: 'none' }, { transform: 'translateY(-6px) rotate(-8deg)', offset: .45 }, { transform: 'translateY(9px) rotate(7deg)', offset: .6 }, { transform: 'none' }], 700, 'ease-in-out');
+    }
+    tell('nose', 'boop'); M.move($('.hop'), [{ transform: 'none' }, { transform: 'translateY(4px) scale(1.05, .93)' }, { transform: 'none' }], 360, 'cubic-bezier(.3, 1.4, .5, 1)');
+  }
+  function cheek() { tell('cheek', 'squish'); M.move($('.hop'), [{ transform: 'none' }, { transform: 'translateX(-4px) scale(1.09, .92)', offset: .3 }, { transform: 'translateX(4px) scale(1.09, .92)', offset: .65 }, { transform: 'none' }], 620, 'ease-in-out'); }
+  function tailTap() {
+    tell('tail', 'shock'); hop(15); el.classList.add('puff'); setTimeout(() => el.classList.remove('puff'), 1500); flick();
+    if (navigator.vibrate) navigator.vibrate(18);
+  }
+  // Its paw comes down on top of your finger. That's the rule.
+  function paw(e) {
+    if (el.dataset.pose === 'belly') return trap();
+    tell('paw', 'happy');
+    if (M.calm.matches) return;
+    const r = el.getBoundingClientRect(), d = document.createElement('div'), high = Math.max(46, r.bottom - e.clientY + 24);
+    d.className = 'pat'; d.style.left = e.clientX - r.left - 22 + 'px'; d.style.height = high + 'px';
+    d.innerHTML = '<svg viewBox="0 0 44 170" fill="none" stroke="#5B4034" stroke-width="2.200" stroke-linecap="round"><path d="M9 170V24Q9 4 22 4Q35 4 35 24V170" fill="#FFF0D9"/><path d="M17 8v9M27 8v9"/></svg>';
+    el.append(d);
+    const s = d.firstChild, a = M.move(s, [{ transform: 'translateY(100%)' }, { transform: 'translateY(-4px)', offset: .22 }, { transform: 'translateY(4px)', offset: .3 }, { transform: 'none', offset: .36 }, { transform: 'none', offset: .8 }, { transform: 'translateY(100%)' }], 1500, 'ease-out');
+    if (a) a.onfinish = () => d.remove(); else d.remove();
+    if (navigator.vibrate) setTimeout(() => navigator.vibrate(12), 330);
+  }
+  // On its back, the paws are a trap.
+  function trap() {
+    tell('trap', 'hunt', 1700); moved = Date.now();
+    M.move($('.paws'), Array.from({ length: 9 }, (_, i) => ({ transform: i === 0 || i === 8 ? 'none' : `translate(${i % 2 ? -9 : 5}px, ${i % 2 ? 7 : -3}px) rotate(${i % 2 ? -5 : 4}deg)` })), 1000, 'ease-in-out');
+    if (navigator.vibrate) navigator.vibrate([10, 60, 10, 60, 10, 60, 10]);
+  }
+  function arch(e) { M.move($('.body, .jiggle, .wiggle, .plank'), [{ transform: 'none' }, { transform: 'scaleY(1.13)' }, { transform: 'none' }], 620, 'ease-in-out'); if (el.dataset.pose === 'belly') trap(); else poke(e, 'back'); }
+  function friend() { feel('shock', 2000); say(talk('friend'), 2200); M.move($('.friend'), [{ transform: 'none' }, { transform: 'translateY(-7px)' }, { transform: 'none' }], 380); hearts(2); }
+  // Whatever is lying around gets knocked off the edge, by accident of course.
+  function prop(e) {
+    const p = el.dataset.pose, g = e.target.closest('.prop, .roll, .dot, .think, .moon');
+    if (p === 'ball') { tell('fetch', 'hunt'); M.move(g, [{ transform: 'none' }, { transform: 'translateX(-190px)' }], 480, 'ease-in', { fill: 'forwards' }); return away('chase', 480, 7500); }
+    if (p === 'box') { say(talk('hide')); el.querySelectorAll('.pop').forEach((x) => M.move(x, [{ transform: 'none' }, { transform: 'translateY(62px)', offset: .1 }, { transform: 'translateY(62px)', offset: .82 }, { transform: 'translateY(-9px)', offset: .92 }, { transform: 'none' }], 2300, 'ease-out')); return; }
+    if (g.matches('.dot')) { tell('missed2', 'shock', 1500); M.move($('.wiggle'), [{ transform: 'none' }, { transform: 'translateX(-16px) rotate(-3deg)' }, { transform: 'none' }], 420); M.move(g, [{ transform: 'none' }, { transform: 'translate(60px, -30px)' }, { transform: 'translate(-20px, -44px)' }, { transform: 'none' }], 1400, 'steps(4)'); return; }
+    if (g.matches('.moon')) { say(talk('moon'), 2200); return void M.move(g, [{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'none' }], 700); }
+    tell('prop', 'peek');
+    M.move(g, [{ transform: 'none' }, { transform: 'rotate(14deg)', offset: .06 }, { transform: 'rotate(24deg)', offset: .1 }, { transform: 'translate(14px, 95px) rotate(75deg)', offset: .22 }, { transform: 'translate(14px, 95px) rotate(75deg)', offset: .8 }, { transform: 'translateY(60px)', offset: .801 }, { transform: 'translateY(-5px)', offset: .92 }, { transform: 'none' }], 4200, 'ease-in');
+    if (navigator.vibrate) setTimeout(() => navigator.vibrate(25), 850);
+  }
+  // Goes off to do something, then comes back to what it was doing.
+  function away(p, wait, ms) { clearTimeout(up2); before = el.dataset.pose; moved = Date.now(); setTimeout(() => pose(p), wait); up2 = setTimeout(() => { moved = Date.now() - 40000; const b = before; before = ''; pose(b); }, wait + ms); }
+
+  function poke() {
     // Useful things first, then every other poke is just chat.
     const facts = wants(), turn = poke.n = (poke.n || 0) + 1, text = facts.length && turn % 2 ? facts[((turn - 1) / 2) % facts.length] : doing() && Math.random() < .6 ? T.draw(T.LINES.scene[doing()]) : T.small(new Date(), dayOff());
     feel('up', readable(text) + 200); hop(6); say(text, readable(text));
   }
+
+  /* ---------- holding and pulling ---------- */
+  let held = 0, asleep = false, pulled = 0;
+  // Keep a finger on it and it falls asleep under your hand.
+  function doze() { asleep = true; feel('sleep', 6e5); el.dataset.face = 'sleep'; say(talk('held'), 2200); held = setInterval(() => { if (navigator.vibrate) navigator.vibrate([30, 90, 30]); if (Math.random() < .5) hearts(1); }, 1100); }
+  function wake() { clearInterval(held); clearTimeout(held); if (!asleep) return false; asleep = false; tell('woken', 'half'); return true; }
+  // Cats are mostly liquid.
+  function pull(dy) {
+    const k = Math.max(-1, Math.min(1, dy / 150)), s = $('svg'), was = pulled; pulled = k;
+    s.style.transform = k > 0 ? `scale(${1 - k * .16}, ${1 + k * .85})` : `scale(${1 - k * .1}, ${1 + k * .45})`;
+    if (el.dataset.face !== 'shock') feel('shock', 6e5);
+    if (Math.abs(k) > .55 && Math.abs(was) <= .55) say(talk(k > 0 ? 'long' : 'flat'), 1500);
+  }
+  function letGo() {
+    if (!pulled) return false;
+    const s = $('svg'), from = s.style.transform, d = pulled; pulled = 0; s.style.transform = '';
+    M.move(s, [{ transform: from }, { transform: `scale(${1 + d * .07}, ${1 - d * .2})`, offset: .3 }, { transform: `scale(${1 - d * .03}, ${1 + d * .09})`, offset: .55 }, { transform: `scale(1.01, ${1 - d * .03})`, offset: .78 }, { transform: 'none' }], 760, 'ease-out');
+    feel('squish', 1300); if (navigator.vibrate) navigator.vibrate(20);
+    return true;
+  }
+
   let strokes = 0, lastRub = 0;
   function purr() {
     const t = Date.now(); strokes = t - lastRub < 8000 ? strokes + 1 : 1; lastRub = t;
@@ -145,24 +232,28 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(Date.now() - since > 60000 ? 'new' : false); });
     setTimeout(greet, 1500); setTimeout(visitor, 16000); setTimeout(sleepTalk, 45000);
     // A tap is a poke. Rubbing back and forth is a stroke.
-    let x = null, y = 0, rubbed = 0, stroked = false;
-    const down = (px, py) => { x = px; y = py; rubbed = 0; stroked = false; };
+    let x = null, y = 0, y0 = 0, rubbed = 0, stroked = false;
+    const down = (px, py) => { x = px; y = y0 = py; rubbed = 0; stroked = false; clearTimeout(held); held = setTimeout(doze, 650); };
     const rub = (px, py) => {
       if (x === null) return false;
       const dx = Math.abs(px - x), sideways = dx >= Math.abs(py - y);
+      if (asleep) return true;
+      if (dx > 3 || Math.abs(py - y0) > 6) clearTimeout(held);
+      if (pulled || (!rubbed && Math.abs(y0 - py) > 14)) { stroked = true; pull(y0 - py); return true; }
       rubbed += dx; x = px; y = py;
       if (rubbed > 70) { rubbed = 0; stroked = true; purr(); }
       return sideways || stroked;
     };
-    const up = () => { x = null; };
+    const up = () => { if (x === null) return; x = null; if (wake() || letGo()) stroked = true; };
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('touchstart', (e) => down(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
     // Sideways rubbing belongs to the cat, not to the page behind it.
     el.addEventListener('touchmove', (e) => { if (rub(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
     el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
     el.addEventListener('mousedown', (e) => down(e.clientX, e.clientY));
-    el.addEventListener('mousemove', (e) => { if (e.buttons) rub(e.clientX, e.clientY); });
-    el.addEventListener('mouseup', up); el.addEventListener('mouseleave', up);
-    el.addEventListener('click', () => { if (!stroked) poke(); stroked = false; });
+    document.addEventListener('mousemove', (e) => { if (e.buttons) rub(e.clientX, e.clientY); });
+    document.addEventListener('mouseup', up);
+    el.addEventListener('click', (e) => { if (!stroked) tapped(e); stroked = false; });
     // While awake, its eyes follow your finger.
     document.addEventListener('pointerdown', (e) => {
       if (el.dataset.face !== 'up' || M.calm.matches) return;

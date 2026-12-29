@@ -55,7 +55,7 @@ h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
 [data-rig=sit] .facepos { stroke-width: 3.2; }
 /* Everything stops at the bar, but small cats may run right off the sides. */
 #cat > svg { overflow: visible; clip-path: inset(-60px -40% 0 -40%); }
-[data-face=sad] .mouth, [data-face=dizzy] .mouth, [data-face=strain] .mouth, [data-face=tipsy] .mouth, [data-face=hungry] .mouth, [data-face=lick] .mouth { display: none; }
+[data-face=sad] .mouth, [data-face=dizzy] .mouth, [data-face=strain] .mouth, [data-face=tipsy] .mouth, [data-face=hungry] .mouth, [data-face=lick] .mouth, [data-face=boop] .mouth { display: none; }
 [data-face=back] .nape { display: block; } .nape { display: none; } [data-face=back] .wear { display: none; }
 [data-wear] .stars { display: none; }
 #cat:not([data-rest=sleep]) .zzz { display: none; }
@@ -81,6 +81,13 @@ h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
 .slosh { transform-origin: 182px 60px; animation: slosh 2.2s ease-in-out infinite alternate; } @keyframes slosh { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } } .reel { animation: reel 4.4s ease-in-out infinite; } @keyframes reel { 0%, 100% { transform: rotate(-7deg); } 45% { transform: rotate(7deg); } 52% { transform: translateY(-6px) rotate(6deg); } 57% { transform: rotate(7deg); } } .bottle { animation: wobble 3.4s ease-in-out infinite; } .necktie { transform-origin: 182px 14px; animation: sway 1.8s ease-in-out infinite; }
 @keyframes wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
 #say.on ~ svg .think { opacity: 0; }
+/* Tapped in different places */
+#cat { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } #cat path, #cat ellipse, #cat circle, #cat rect { pointer-events: visiblePainted; cursor: pointer; } .prop { transform-box: fill-box; transform-origin: 50% 100%; }
+.tail path { transition: stroke-width .16s; } .puff .tail path:nth-of-type(1) { stroke-width: 29px; } .puff .tail path:nth-of-type(2), .puff .tail path:nth-of-type(3) { stroke-width: 23px; } .puff[data-pose=chase] .tail path:nth-of-type(1), .puff[data-pose=stroll] .tail path:nth-of-type(1) { stroke-width: 18px; } .puff[data-pose=chase] .tail path:nth-of-type(2), .puff[data-pose=stroll] .tail path:nth-of-type(2) { stroke-width: 13px; }
+.pat { position: absolute; bottom: 0; width: 44px; overflow: hidden; pointer-events: none; } .pat svg { display: block; width: 44px; }
+.bling { transform-origin: 156px 52px; animation: groove 1.4s ease-in-out infinite alternate; } .edge { transform-box: fill-box; transform-origin: 20% 100%; animation: edge 6s ease-in infinite; } @keyframes edge { 0%, 14% { transform: none; } 20%, 32% { transform: translateX(-9px); } 38%, 50% { transform: translateX(-18px); } 56%, 60% { transform: translateX(-28px) rotate(-10deg); } 70%, 92% { transform: translate(-44px, 60px) rotate(-80deg); } 92.01% { transform: translateY(60px); } 100% { transform: none; } }
+.nudge { animation: nudge 6s ease-in-out infinite; } @keyframes nudge { 0%, 14% { transform: none; } 20% { transform: translateX(-9px); } 28% { transform: translateX(-2px); } 38% { transform: translateX(-18px); } 46% { transform: translateX(-8px); } 56%, 60% { transform: translateX(-27px); } 72%, 100% { transform: none; } }
+.swim { transform-origin: 63px 74px; animation: swim 5s ease-in-out infinite; } @keyframes swim { 0% { transform: translateX(10px); } 46% { transform: translateX(-10px) translateY(-3px); } 50% { transform: translateX(-10px) scaleX(-1); } 96% { transform: translateX(10px) translateY(3px) scaleX(-1); } 100% { transform: translateX(10px); } }
 /* playing */
 .roll { animation: roll 3.2s cubic-bezier(.3, .1, .4, 1) infinite; } @keyframes roll { 0%, 12% { transform: none; } 45%, 55% { transform: translateX(-36px); } 90%, 100% { transform: none; } }
 .spin { animation: spin 3.2s cubic-bezier(.3, .1, .4, 1) infinite; } @keyframes spin { 0%, 12% { transform: none; } 45%, 55% { transform: rotate(-150deg); } 90%, 100% { transform: none; } } .fast { animation: turn .8s linear infinite; } @keyframes turn { to { transform: rotate(360deg); } }
@@ -110,10 +117,10 @@ h2 { font-size: 19px; font-weight: 900; line-height: 1.25; }
 .visitor { position: absolute; left: 0; bottom: 78%; width: 26px; height: 21px; } .visitor svg { width: 100%; height: 100%; overflow: visible; } .wings { transform-origin: 14px 11px; animation: flap .22s ease-in-out infinite alternate; } @keyframes flap { to { transform: scaleX(.35); } }
 .firefly { width: 9px; height: 9px; border-radius: 5px; background: #F6D35B; box-shadow: 0 0 9px 4px rgba(246, 211, 91, .55); }
 .print { position: absolute; width: 20px; height: 20px; opacity: 0; } .print svg { width: 100%; height: 100%; }
-[data-face=sleep] .sleep, [data-face=up] .up, [data-face=happy] .happy, [data-face=peek] .peek, [data-face=shock] .shock, [data-face=half] .half, [data-face=focus] .focus, [data-face=stare] .stare, [data-face=sad] .sad, [data-face=dizzy] .dizzy, [data-face=strain] .strain, [data-face=tipsy] .tipsy, [data-face=hungry] .hungry, [data-face=hunt] .hunt, [data-face=lick] .lick, [data-face=blush] .blush, [data-wear=specs] .specs, [data-wear=shades] .shades { display: block; }
+[data-face=sleep] .sleep, [data-face=up] .up, [data-face=happy] .happy, [data-face=peek] .peek, [data-face=shock] .shock, [data-face=half] .half, [data-face=focus] .focus, [data-face=stare] .stare, [data-face=sad] .sad, [data-face=dizzy] .dizzy, [data-face=strain] .strain, [data-face=tipsy] .tipsy, [data-face=hungry] .hungry, [data-face=hunt] .hunt, [data-face=lick] .lick, [data-face=blush] .blush, [data-face=boop] .boop, [data-face=squish] .squish, [data-wear=specs] .specs, [data-wear=shades] .shades { display: block; }
 #cat:not([data-face=sleep]) .zzz { opacity: 0; } [data-face=happy] .tail, [data-face=shock] .tail { animation-duration: 1.2s; }
 .look { transition: transform .18s ease-out; }
-#say { position: absolute; left: min(calc(var(--hx) + 7%), 49%); bottom: calc(var(--ht) - 12px); width: max-content; max-width: max(48%, calc(90% - var(--hx))); padding: 6px 12px; border-radius: 15px 15px 15px 4px; background: #FFFDF7; border: 2px solid #5B4034; font-size: 14px; line-height: 1.25; opacity: 0; visibility: hidden; }
+#say { position: absolute; z-index: 1; left: min(calc(var(--hx) + 7%), 49%); bottom: calc(var(--ht) - 12px); width: max-content; max-width: max(48%, calc(90% - var(--hx))); padding: 6px 12px; border-radius: 15px 15px 15px 4px; background: #FFFDF7; border: 2px solid #5B4034; font-size: 14px; line-height: 1.25; opacity: 0; visibility: hidden; }
 #say.on { opacity: 1; visibility: visible; } #say.on ~ svg .zzz { opacity: 0; }
 .heart { position: absolute; bottom: calc(var(--ht) - 26%); font-style: normal; font-size: 19px; line-height: 1; color: #E8786A; opacity: 0; }
 @keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(6deg); } }
