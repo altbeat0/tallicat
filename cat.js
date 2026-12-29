@@ -39,6 +39,7 @@
   function choose(d) {
     const o = X.options(d, dayOff());
     let old = el.dataset.pose; try { old = localStorage.getItem(SCENE) || old; } catch (e) { /* fine */ }
+    const main = X.main(d); if (main && old !== main) { try { localStorage.setItem(SCENE, main); } catch (e) { /* fine */ } return main; }
     if (Object.keys(o).length > 1) delete o[old];   // something new each time, when there's a choice
     let n = Math.random() * Object.values(o).reduce((a, b) => a + b, 0);
     const p = Object.keys(o).find((k) => (n -= o[k]) < 0) || Object.keys(o)[0];

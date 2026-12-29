@@ -44,10 +44,11 @@ test('every scene has lines, a face and a place in the day', () => {
     const o = options(new Date(2028, 0, 1 + d, h), off);
     assert.ok(Object.keys(o).length); Object.keys(o).forEach((k) => seen.add(k));
   }
-  for (const k of Object.keys(SCENES)) assert.ok(seen.has(k), k);
+  // fancy is waiting for a new outfit.
+  for (const k of Object.keys(SCENES)) assert.ok(seen.has(k) || k === 'fancy', k);
   // It drinks on weekend nights, but never by day.
   const has = (day, h) => 'drunk' in options(new Date(2027, 0, day, h), false);
   assert.ok(has(1, 23) && has(2, 1) && !has(1, 14));
   const top = (h) => Object.entries(options(new Date(2028, 4, 10, h), false)).sort((a, b) => b[1] - a[1])[0][0];
-  assert.deepEqual([1, 2, 8, 12, 15, 21].map(top), ['sad', 'binge', 'sleepy', 'hungry', 'fat', 'fancy']);
+  assert.deepEqual([1, 2, 8, 12, 15].map(top), ['sad', 'binge', 'sleepy', 'hungry', 'fat']);
 });

@@ -75,7 +75,7 @@
     { sleepy: 14 }, { study: 4, coffee: 1, loo: 1, loaf: 1 }, { study: 4, coffee: 1, loaf: 2, lie: 1 }, { study: 4, loaf: 2, hungry: 2 },
     { hungry: 14 }, { hungry: 2, fat: 3, lie: 2, study: 1 }, { lie: 3, loaf: 2, study: 2, loo: 1 }, { fat: 14 },
     { coffee: 2, study: 2, belly: 2, lie: 1 }, { gym: 5, belly: 2, loaf: 1 }, { gym: 3, study: 3, belly: 2 }, { study: 3, belly: 2, date: 3, hungry: 2 },
-    { date: 4, study: 2, loaf: 1, hungry: 1 }, { fancy: 10, date: 3 }, { study: 3, binge: 4, loaf: 1, curl: 1 }, { binge: 4, study: 3, curl: 3, loo: 1 }
+    { date: 4, study: 2, loaf: 1, hungry: 1 }, { date: 5, loaf: 2, study: 1 }, { study: 3, binge: 4, loaf: 1, curl: 1 }, { binge: 4, study: 3, curl: 3, loo: 1 }
   ];
   // Being a cat, at any hour it's up.
   const PLAY = { ball: 2, pounce: 1.5, box: 1.5, wash: 1, chase: 1.5, stroll: 1, close: 1.5, hi5: 1, away: .5 };
@@ -90,7 +90,9 @@
     if (d.getMonth() === 1 && d.getDate() === 14 && h >= 9 && h !== 12) o.date = 20;
     return o;
   }
-  const api = { SCENES, options };
+  // Some hours have one thing it's known for. That comes first, and then every other time.
+  const main = (d) => ({ 8: 'sleepy', 12: 'hungry', 15: 'fat' })[d.getHours()] || '';
+  const api = { SCENES, options, main };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CatScenes = api;
 })(typeof self !== 'undefined' ? self : this);
